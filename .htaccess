@@ -1,0 +1,7 @@
+DirectoryIndex index.php
+Options -Indexes
+
+# Protect sensitive config & SQLite database files from direct web access
+<FilesMatch "\.(sqlite|db|sql)$">
+    Require all denied
+</FilesMatch>

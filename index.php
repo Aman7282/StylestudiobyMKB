@@ -1,0 +1,176 @@
+<?php
+require_once __DIR__ . '/includes/functions.php';
+$pdo = getDB();
+
+$bestSellers = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.status = 'active' AND p.is_best_seller = 1 ORDER BY p.id ASC LIMIT 8")->fetchAll();
+$latestArrivals = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.status = 'active' AND p.is_new_arrival = 1 ORDER BY p.id DESC LIMIT 8")->fetchAll();
+$spotlight = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.status = 'active' ORDER BY p.id ASC LIMIT 3")->fetchAll();
+$allCategories = getCategories();
+
+$heroTitle = getSetting('hero_title', 'Timeless Couture & Bespoke Luxury');
+$heroSubtitle = getSetting('hero_subtitle', 'Explore ready-to-ship pret, made-to-order formals, regal bridal couture, kaftans, sarees, and bespoke custom tailoring.');
+$heroBanner = assetUrl(getSetting('hero_banner', 'uploads/banners/hero-banner.jpg'));
+$storyTitle = getSetting('story_title', 'Handcrafted Silhouettes. Tailored To Your Exact Fit.');
+$storySubtitle = getSetting('story_subtitle', 'Every StyleStudioByMKB ensemble is stitched with artisanal care and available in custom measurements.');
+$storyImage = assetUrl(getSetting('story_image', 'uploads/banners/spring-story.jpg'));
+
+require_once __DIR__ . '/includes/header.php';
+?>
+
+<section class="aoud-hero-section">
+    <div class="aoud-hero-grid">
+        <div class="aoud-hero-left">
+            <span class="aoud-hero-eyebrow">STYLESTUDIOBYMKB &bull; SHOP MKB</span>
+            <h1 class="aoud-hero-heading"><?php echo htmlspecialchars($heroTitle); ?></h1>
+            <p class="aoud-hero-subtext"><?php echo htmlspecialchars($heroSubtitle); ?></p>
+            <div class="aoud-hero-btns">
+                <a href="<?php echo assetUrl('shop.php'); ?>" class="aoud-btn aoud-btn-black">SHOP ALL COLLECTIONS</a>
+                <a href="<?php echo assetUrl('custom-order.php'); ?>" class="aoud-btn aoud-btn-outline"><i class="las la-cut"></i> CUSTOMIZE ORDER</a>
+            </div>
+        </div>
+        <div class="aoud-hero-right">
+            <a href="<?php echo assetUrl('shop.php?category=new-arrivals'); ?>" class="aoud-hero-banner-link">
+                <img src="<?php echo htmlspecialchars($heroBanner); ?>" alt="<?php echo htmlspecialchars($heroTitle); ?>" class="aoud-hero-img">
+                <div class="aoud-hero-overlay">
+                    <h2 class="aoud-hero-overlay-title"><?php echo htmlspecialchars($heroTitle); ?></h2>
+                    <span class="aoud-hero-view-btn">EXPLORE NEW ARRIVALS</span>
+                </div>
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="aoud-section mkb-all-categories-section">
+    <div class="aoud-container aoud-narrow-container">
+        <div class="aoud-section-header">
+            <span class="aoud-eyebrow-tag">SHOP MKB COLLECTIONS</span>
+            <h2 class="aoud-section-title">Shop By Category</h2>
+            <p class="aoud-section-subtitle">From Ready-to-Ship Pret to Made-to-Order Formals, Kaftans, Sarees, Bridal Couture &amp; Replicas.</p>
+        </div>
+        <div class="mkb-8cat-grid">
+            <?php foreach ($allCategories as $cat): ?>
+                <a href="<?php echo assetUrl('shop.php?category=' . urlencode($cat['slug'])); ?>" class="mkb-cat-tile">
+                    <div class="mkb-cat-tile-img">
+                        <img src="<?php echo htmlspecialchars(assetUrl($cat['image'])); ?>" alt="<?php echo htmlspecialchars($cat['name']); ?>" loading="lazy">
+                        <?php if (!empty($cat['is_made_to_order'])): ?>
+                            <span class="mkb-cat-mto-badge">Made to Order</span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="mkb-cat-tile-overlay">
+                        <h3><?php echo htmlspecialchars($cat['name']); ?></h3>
+                        <span><?php echo (int)$cat['product_count']; ?> <?php echo (int)$cat['product_count'] === 1 ? 'Piece' : 'Pieces'; ?> &rarr;</span>
+                    </div>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+
+<section class="aoud-section">
+    <div class="aoud-container aoud-narrow-container">
+        <div class="aoud-section-header">
+            <h2 class="aoud-section-title">Best Selling Products</h2>
+            <p class="aoud-section-subtitle">Timeless silhouettes loved by StyleStudioByMKB clients across Pakistan.</p>
+        </div>
+        <div class="aoud-carousel-wrapper">
+            <button type="button" class="aoud-carousel-arrow prev" data-target="bestSellerTrack"><i class="las la-angle-left"></i></button>
+            <div class="aoud-products-track" id="bestSellerTrack">
+                <?php foreach ($bestSellers as $product): ?>
+                    <div class="aoud-track-item"><?php echo renderProductCard($product); ?></div>
+                <?php endforeach; ?>
+            </div>
+            <button type="button" class="aoud-carousel-arrow next" data-target="bestSellerTrack"><i class="las la-angle-right"></i></button>
+        </div>
+    </div>
+</section>
+
+<section class="mkb-bespoke-cta-section">
+    <div class="aoud-container aoud-narrow-container">
+        <div class="mkb-bespoke-card">
+            <div class="mkb-bespoke-left">
+                <span class="mkb-bespoke-tag"><i class="las la-cut"></i> BESPOKE &amp; MADE TO ORDER</span>
+                <h2>Customize Your Dream Outfit To Your Exact Measurements</h2>
+                <p>Order Made-to-Order Formals, Bridal Couture, Sarees, or any custom inspiration stitched to your exact Shirt &amp; Trouser measurements.</p>
+                <div class="mkb-bespoke-actions">
+                    <a href="<?php echo assetUrl('custom-order.php'); ?>" class="aoud-btn aoud-btn-white">Start Custom Order &rarr;</a>
+                    <button type="button" class="aoud-btn aoud-btn-outline-white js-open-size-chart"><i class="las la-ruler-horizontal"></i> View Official Size Chart</button>
+                </div>
+            </div>
+            <div class="mkb-bespoke-highlights">
+                <div class="mkb-bespoke-step"><span>01</span><div><strong>Choose Category or Upload Photo</strong><p>Formals, Bridal Couture, Replicas, Kaftans &amp; Sarees</p></div></div>
+                <div class="mkb-bespoke-step"><span>02</span><div><strong>Enter Exact Measurements</strong><p>Pre-fill from S–XXL or enter custom inches for Shirt &amp; Trouser</p></div></div>
+                <div class="mkb-bespoke-step"><span>03</span><div><strong>Confirm on Boutique WhatsApp</strong><p>Instant consultation with our styling &amp; tailoring team</p></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="aoud-section">
+    <div class="aoud-container aoud-narrow-container">
+        <div class="aoud-section-header">
+            <h2 class="aoud-section-title">Discover Latest Arrivals</h2>
+            <p class="aoud-section-subtitle">Freshly tailored Ready to Ship Pret, Formals, Kaftans, and Bridal Couture.</p>
+        </div>
+        <div class="aoud-carousel-wrapper">
+            <button type="button" class="aoud-carousel-arrow prev" data-target="latestArrivalsTrack"><i class="las la-angle-left"></i></button>
+            <div class="aoud-products-track" id="latestArrivalsTrack">
+                <?php foreach ($latestArrivals as $product): ?>
+                    <div class="aoud-track-item"><?php echo renderProductCard($product); ?></div>
+                <?php endforeach; ?>
+            </div>
+            <button type="button" class="aoud-carousel-arrow next" data-target="latestArrivalsTrack"><i class="las la-angle-right"></i></button>
+        </div>
+    </div>
+</section>
+
+<section class="aoud-section aoud-signature-trio-section">
+    <div class="aoud-container aoud-narrow-container">
+        <div class="aoud-section-header">
+            <span class="aoud-eyebrow-tag">CURATED SPOTLIGHT</span>
+            <h2 class="aoud-section-title">The Signature MKB Edit</h2>
+            <p class="aoud-section-subtitle">Hand-embroidered statement ensembles crafted for effortless luxury.</p>
+        </div>
+        <div class="aoud-trio-grid">
+            <?php foreach ($spotlight as $item): ?>
+                <div class="aoud-trio-card">
+                    <a href="<?php echo assetUrl('product.php?id=' . (int)$item['id']); ?>" class="aoud-trio-img-wrap">
+                        <img src="<?php echo htmlspecialchars(assetUrl($item['main_image'])); ?>" alt="<?php echo htmlspecialchars($item['title']); ?>" loading="lazy">
+                    </a>
+                    <div class="aoud-trio-content">
+                        <span class="aoud-trio-sku"><?php echo htmlspecialchars($item['color'] ?: $item['sku']); ?></span>
+                        <h3><a href="<?php echo assetUrl('product.php?id=' . (int)$item['id']); ?>"><?php echo htmlspecialchars($item['title']); ?></a></h3>
+                        <p><?php echo htmlspecialchars($item['short_description']); ?></p>
+                        <div class="aoud-trio-footer">
+                            <strong class="aoud-trio-price"><?php echo formatPrice(getEffectivePrice($item)); ?></strong>
+                            <button type="button" class="aoud-btn aoud-btn-black aoud-btn-sm js-add-to-cart" data-id="<?php echo (int)$item['id']; ?>" data-size="Medium"><i class="las la-shopping-bag"></i> Add to Bag</button>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+
+<section class="aoud-story-banner-section">
+    <div class="aoud-container aoud-narrow-container">
+        <div class="mkb-story-wa-layout">
+            <div class="aoud-story-grid compact-story">
+                <div class="aoud-story-img-col">
+                    <div class="aoud-story-img-card"><img src="<?php echo htmlspecialchars($storyImage); ?>" alt="StyleStudioByMKB Story" loading="lazy"></div>
+                </div>
+                <div class="aoud-story-text-col">
+                    <span class="aoud-eyebrow-tag">THE MKB ATELIER</span>
+                    <h2><?php echo htmlspecialchars($storyTitle); ?></h2>
+                    <p><?php echo htmlspecialchars($storySubtitle); ?></p>
+                    <div class="aoud-hero-btns">
+                        <a href="<?php echo assetUrl('about.php'); ?>" class="aoud-pill-dark-btn">Read Our Story</a>
+                        <a href="<?php echo assetUrl('size-chart.php'); ?>" class="aoud-btn aoud-btn-outline aoud-btn-sm">Measurement Chart</a>
+                    </div>
+                </div>
+            </div>
+            <div class="mkb-home-wa-box"><?php echo renderWhatsAppCards(); ?></div>
+        </div>
+    </div>
+</section>
+
+<?php require_once __DIR__ . '/includes/footer.php'; ?>

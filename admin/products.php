@@ -196,7 +196,7 @@ $products = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEF
         starterBtn.addEventListener('click', () => {
             list.innerHTML = '';
             const starters = [
-                ['What is the delivery timeline for this outfit?', 'Ready-to-ship pieces dispatch in 2–4 working days; made-to-order / custom stitched pieces take 10–14 working days across Pakistan.'],
+                ['What is the delivery timeline for this outfit?', 'Ready-to-ship pieces dispatch in 2–4 working days; made-to-order / custom stitched pieces take 10–14 working days with worldwide shipping.'],
                 ['Can I order this in custom measurements or another color?', 'Yes! Select Custom Size on this product page or message our Boutique WhatsApp (+92 325 4724620) for custom sizing and color options.'],
                 ['How should I care for the fabric and embroidery?', 'We recommend professional dry cleaning only and storing the outfit in a breathable garment bag.']
             ];

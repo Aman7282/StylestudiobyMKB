@@ -199,7 +199,7 @@ function renderProductsAdmin(store, editProd, showForm) {
   }
   list.querySelectorAll('.js-remove-faq').forEach(b=>b.addEventListener('click',()=>b.closest('.admin-faq-row').remove()));
   if(addBtn)addBtn.addEventListener('click',()=>list.appendChild(mkRow()));
-  if(starterBtn)starterBtn.addEventListener('click',()=>{list.innerHTML='';[['What is the delivery timeline for this outfit?','Ready-to-ship pieces dispatch in 2–4 working days; made-to-order pieces take 10–14 working days across Pakistan.'],['Can I order this in custom measurements or another color?','Yes! Select Custom Size on this product page or WhatsApp us at +92 325 4724620.'],['How should I care for the fabric and embroidery?','We recommend professional dry cleaning only and storing in a breathable garment bag.']].forEach(([q,a])=>list.appendChild(mkRow(q,a)));});
+  if(starterBtn)starterBtn.addEventListener('click',()=>{list.innerHTML='';[['What is the delivery timeline for this outfit?','Ready-to-ship pieces dispatch in 2–4 working days; made-to-order pieces take 10–14 working days with worldwide shipping.'],['Can I order this in custom measurements or another color?','Yes! Select Custom Size on this product page or WhatsApp us at +92 325 4724620.'],['How should I care for the fabric and embroidery?','We recommend professional dry cleaning only and storing in a breathable garment bag.']].forEach(([q,a])=>list.appendChild(mkRow(q,a)));});
 })();
 </script>`;
   }

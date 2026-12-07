@@ -137,7 +137,7 @@ require_once __DIR__ . '/includes/header.php';
                             <?php endforeach; ?>
                         </div>
                         <div class="summary-line"><span>Subtotal</span><strong><?php echo formatPrice($subtotal); ?></strong></div>
-                        <div class="summary-line"><span>Shipping</span><span><?php echo $shippingFee > 0 ? formatPrice($shippingFee) : 'Free Nationwide Shipping'; ?></span></div>
+                        <div class="summary-line"><span>Shipping</span><span><?php echo $shippingFee > 0 ? formatPrice($shippingFee) : 'Worldwide Shipping'; ?></span></div>
                         <div class="summary-line total"><span>Total</span><strong><?php echo formatPrice($total); ?></strong></div>
                         <button type="submit" name="place_order" value="1" class="aoud-btn aoud-btn-black aoud-btn-full">Complete Order &mdash; <?php echo formatPrice($total); ?></button>
                     </div>

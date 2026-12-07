@@ -229,7 +229,7 @@ function seedInitialData(PDO $pdo): void {
             'story_subtitle' => 'From vibrant festive ghararas and jewel-toned velvets to fluid kaftans and sarees, every StyleStudioByMKB piece is stitched with love and available in custom measurements.',
             'story_image' => 'uploads/products/mkb-magenta-gharara.jpg',
             'shipping_fee' => '0',
-            'announcement_text' => 'COMPLIMENTARY NATIONWIDE SHIPPING • CUSTOM TAILORING & WHATSAPP ASSISTANCE: +92 325 4724620'
+            'announcement_text' => 'WORLDWIDE SHIPPING AVAILABLE • CUSTOM TAILORING & WHATSAPP ASSISTANCE: +92 325 4724620'
         ];
         $stmt = $pdo->prepare("INSERT INTO settings (setting_key, setting_value) VALUES (?, ?)");
         foreach ($defaults as $k => $v) {

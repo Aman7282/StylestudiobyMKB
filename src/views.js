@@ -164,7 +164,7 @@ function renderLayout({ title, store, cartCount, cartSubtotal, currentPath = '/'
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
   <link rel="icon" href="/assets/images/logo-original.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/assets/css/style.css?v=4.3">
+  <link rel="stylesheet" href="/assets/css/style.css?v=4.5">
   <script>
     window.MKB_CONFIG = {
       baseUrl: "",
@@ -232,7 +232,7 @@ function renderLayout({ title, store, cartCount, cartSubtotal, currentPath = '/'
   <section class="aoud-features-section">
     <div class="aoud-container">
       <div class="aoud-features-grid">
-        <div class="aoud-feature-card"><div class="aoud-feature-icon"><i class="las la-box-open"></i></div><h4>Free Nationwide Shipping</h4><p>Complimentary delivery across Pakistan</p></div>
+        <div class="aoud-feature-card"><div class="aoud-feature-icon"><i class="las la-globe"></i></div><h4>Worldwide Shipping</h4><p>Express international &amp; local delivery worldwide</p></div>
         <div class="aoud-feature-card"><div class="aoud-feature-icon"><i class="las la-cut"></i></div><h4>Custom Tailoring</h4><p>Made-to-measure stitching to your exact fit</p></div>
         <div class="aoud-feature-card"><div class="aoud-feature-icon"><i class="las la-credit-card"></i></div><h4>Flexible Payment</h4><p>Cash on Delivery &amp; Direct Bank Transfer</p></div>
         <div class="aoud-feature-card"><div class="aoud-feature-icon"><i class="lab la-whatsapp"></i></div><h4>Boutique WhatsApp Care</h4><p>Instant styling &amp; order support</p></div>
@@ -319,7 +319,7 @@ function renderLayout({ title, store, cartCount, cartSubtotal, currentPath = '/'
     <div class="aoud-cart-drawer-body" id="cartDrawerItems"></div>
     <div class="aoud-cart-drawer-footer">
       <div class="aoud-cart-subtotal-row"><span>Subtotal</span><strong id="drawerCartSubtotal">${cartSubtotal}</strong></div>
-      <p class="aoud-cart-note">Complimentary nationwide shipping calculated at checkout.</p>
+      <p class="aoud-cart-note">Worldwide shipping options calculated at checkout.</p>
       <div class="aoud-cart-drawer-buttons"><a href="/cart" class="aoud-btn aoud-btn-outline">View Bag</a><a href="/checkout" class="aoud-btn aoud-btn-black">Checkout Now</a></div>
     </div>
   </div>

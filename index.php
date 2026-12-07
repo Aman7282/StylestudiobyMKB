@@ -42,6 +42,38 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </section>
 
+<!-- Quick Services Section Right After Hero (Customize Order, Size Chart Guide, Track My Order) -->
+<section class="mkb-after-hero-services">
+    <div class="aoud-container">
+        <div class="mkb-footer-services-bar mkb-hero-services-bar">
+            <a href="<?php echo assetUrl('custom-order.php'); ?>" class="mkb-footer-service-card">
+                <span class="mkb-fs-icon"><i class="las la-cut"></i></span>
+                <div>
+                    <strong>Customize Order</strong>
+                    <small>Bespoke &amp; Made-to-Measure Stitching</small>
+                </div>
+                <i class="las la-arrow-right mkb-fs-arrow"></i>
+            </a>
+            <button type="button" class="mkb-footer-service-card js-open-size-chart">
+                <span class="mkb-fs-icon"><i class="las la-ruler-combined"></i></span>
+                <div>
+                    <strong>Size Chart Guide</strong>
+                    <small>Official Shirt &amp; Trouser Inches (S–XXL)</small>
+                </div>
+                <i class="las la-arrow-right mkb-fs-arrow"></i>
+            </button>
+            <a href="<?php echo assetUrl('track-order.php'); ?>" class="mkb-footer-service-card">
+                <span class="mkb-fs-icon"><i class="las la-shipping-fast"></i></span>
+                <div>
+                    <strong>Track My Order</strong>
+                    <small>Live Dispatch &amp; Custom Order Status</small>
+                </div>
+                <i class="las la-arrow-right mkb-fs-arrow"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
 <section class="aoud-section mkb-all-categories-section">
     <div class="aoud-container aoud-narrow-container">
         <div class="aoud-section-header">
@@ -72,7 +104,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="aoud-container aoud-narrow-container">
         <div class="aoud-section-header">
             <h2 class="aoud-section-title">Best Selling Products</h2>
-            <p class="aoud-section-subtitle">Timeless silhouettes loved by StyleStudioByMKB clients across Pakistan.</p>
+            <p class="aoud-section-subtitle">Timeless silhouettes loved by StyleStudioByMKB clients worldwide.</p>
         </div>
         <div class="aoud-carousel-wrapper">
             <button type="button" class="aoud-carousel-arrow prev" data-target="bestSellerTrack"><i class="las la-angle-left"></i></button>

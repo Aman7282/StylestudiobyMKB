@@ -12,7 +12,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     <section class="aoud-features-section">
         <div class="aoud-container">
             <div class="aoud-features-grid">
-                <div class="aoud-feature-card"><div class="aoud-feature-icon"><i class="las la-box-open"></i></div><h4>Free Nationwide Shipping</h4><p>Complimentary delivery across Pakistan</p></div>
+                <div class="aoud-feature-card"><div class="aoud-feature-icon"><i class="las la-globe"></i></div><h4>Worldwide Shipping</h4><p>Express international &amp; local delivery worldwide</p></div>
                 <div class="aoud-feature-card"><div class="aoud-feature-icon"><i class="las la-cut"></i></div><h4>Custom Tailoring</h4><p>Made-to-measure stitching to your exact fit</p></div>
                 <div class="aoud-feature-card"><div class="aoud-feature-icon"><i class="las la-credit-card"></i></div><h4>Flexible Payment</h4><p>Cash on Delivery &amp; Direct Bank Transfer</p></div>
                 <div class="aoud-feature-card"><div class="aoud-feature-icon"><i class="lab la-whatsapp"></i></div><h4>Boutique WhatsApp Care</h4><p>Instant styling &amp; order support</p></div>
@@ -155,7 +155,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                 <span>Subtotal</span>
                 <strong id="drawerCartSubtotal"><?php echo formatPrice(getCartSubtotal()); ?></strong>
             </div>
-            <p class="aoud-cart-note">Complimentary nationwide shipping calculated at checkout.</p>
+            <p class="aoud-cart-note">Worldwide shipping options calculated at checkout.</p>
             <div class="aoud-cart-drawer-buttons">
                 <a href="<?php echo assetUrl('cart.php'); ?>" class="aoud-btn aoud-btn-outline">View Bag</a>
                 <a href="<?php echo assetUrl('checkout.php'); ?>" class="aoud-btn aoud-btn-black">Checkout Now</a>

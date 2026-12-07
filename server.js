@@ -122,6 +122,16 @@ app.get(['/', '/index.php'], (req, res) => {
   </div>
 </section>
 
+<section class="mkb-after-hero-services">
+  <div class="aoud-container">
+    <div class="mkb-footer-services-bar mkb-hero-services-bar">
+      <a href="/custom-order" class="mkb-footer-service-card"><span class="mkb-fs-icon"><i class="las la-cut"></i></span><div><strong>Customize Order</strong><small>Bespoke &amp; Made-to-Measure Stitching</small></div><i class="las la-arrow-right mkb-fs-arrow"></i></a>
+      <button type="button" class="mkb-footer-service-card js-open-size-chart"><span class="mkb-fs-icon"><i class="las la-ruler-combined"></i></span><div><strong>Size Chart Guide</strong><small>Official Shirt &amp; Trouser Inches (S–XXL)</small></div><i class="las la-arrow-right mkb-fs-arrow"></i></button>
+      <a href="/track-order" class="mkb-footer-service-card"><span class="mkb-fs-icon"><i class="las la-shipping-fast"></i></span><div><strong>Track My Order</strong><small>Live Dispatch &amp; Custom Order Status</small></div><i class="las la-arrow-right mkb-fs-arrow"></i></a>
+    </div>
+  </div>
+</section>
+
 <section class="aoud-section mkb-all-categories-section">
   <div class="aoud-container aoud-narrow-container">
     <div class="aoud-section-header">
@@ -143,7 +153,7 @@ app.get(['/', '/index.php'], (req, res) => {
 
 <section class="aoud-section">
   <div class="aoud-container aoud-narrow-container">
-    <div class="aoud-section-header"><h2 class="aoud-section-title">Best Selling Products</h2><p class="aoud-section-subtitle">Timeless silhouettes loved by StyleStudioByMKB clients across Pakistan.</p></div>
+    <div class="aoud-section-header"><h2 class="aoud-section-title">Best Selling Products</h2><p class="aoud-section-subtitle">Timeless silhouettes loved by StyleStudioByMKB clients worldwide.</p></div>
     <div class="aoud-carousel-wrapper">
       <button type="button" class="aoud-carousel-arrow prev" data-target="bestSellerTrack"><i class="las la-angle-left"></i></button>
       <div class="aoud-products-track" id="bestSellerTrack">${bestSellers.map(p => `<div class="aoud-track-item">${renderProductCard(p, store)}</div>`).join('')}</div>
@@ -310,13 +320,13 @@ function renderProductPage(req, res, productId, reviewMsg = '', reviewErr = '') 
   const waDisp = store.settings.whatsapp_1 || '+92 325 4724620';
   const waIntl = normalizeWaPhone(waDisp);
   const waText = encodeURIComponent(`Assalam-o-Alaikum StyleStudioByMKB! I would like to inquire about / order: ${p.title} (SKU: ${p.sku}) - Price: ${formatPrice(eff, store)}`);
-  const dispatchTimeline = p.is_made_to_order ? '10–21 working days (individually hand-embellished and stitched to order)' : '2–4 working days nationwide across Pakistan (Ready to Ship)';
+  const dispatchTimeline = p.is_made_to_order ? '10–21 working days (individually hand-embellished and stitched to order — shipping worldwide)' : '2–5 working days (Ready to Ship — shipping worldwide)';
 
   const customFaqs = Array.isArray(p.faqs) ? p.faqs.filter(f => f && f.question && f.answer) : [];
   const faqHtml = customFaqs.length
     ? customFaqs.map((fq, idx) => `<details class="mkb-faq-item" ${idx === 0 ? 'open' : ''}><summary><span>${idx + 1}. ${esc(fq.question)}</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>${esc(fq.answer).replace(/\n/g, '<br>')}</p></div></details>`).join('')
     : `
-      <details class="mkb-faq-item" open><summary><span>1. How long will it take to deliver ${esc(p.title)}?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>Estimated dispatch time for <strong>${esc(p.title)}</strong> is <strong>${dispatchTimeline}</strong>. Complimentary nationwide shipping is included across Pakistan, and urgent delivery can be requested on WhatsApp at <strong>${esc(waDisp)}</strong>.</p></div></details>
+      <details class="mkb-faq-item" open><summary><span>1. How long will it take to deliver ${esc(p.title)}?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>Estimated dispatch time for <strong>${esc(p.title)}</strong> is <strong>${dispatchTimeline}</strong>. We offer express <strong>worldwide shipping</strong>, and urgent delivery can be requested on WhatsApp at <strong>${esc(waDisp)}</strong>.</p></div></details>
       <details class="mkb-faq-item"><summary><span>2. Can I customize the size, sleeve style, length, or color?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>Yes! Select <strong>Custom Size</strong> above to enter your exact Shirt &amp; Trouser measurements in inches, or use our <a href="/custom-order?product_id=${p.id}">Customize Order Studio</a> for full color, neckline, sleeve, and dupatta customization.</p></div></details>
       <details class="mkb-faq-item"><summary><span>3. How do I choose the right standard size (Small to XXL)?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>All standard sizes follow the <button type="button" class="mkb-inline-link js-open-size-chart">StyleStudioByMKB Official Size Chart</button> (measured flat in inches). If between sizes, choose <strong>Custom Size</strong>.</p></div></details>
       <details class="mkb-faq-item"><summary><span>4. What fabric is used and how should I care for it?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>Crafted in <strong>${esc(p.fabric)}</strong> (Palette: <strong>${esc(p.color)}</strong>). We recommend <strong>professional dry cleaning only</strong> to preserve embroidery and handwork.</p></div></details>
@@ -647,7 +657,7 @@ app.get(['/checkout', '/checkout.php'], (req, res) => {
       <h3>Your Order</h3>
       <div class="checkout-items-preview">${items.map(it => `<div class="checkout-item-line"><div class="chk-item-left"><img src="${esc(it.image)}" alt=""><div><h5>${esc(it.title)}</h5><span>Size: ${esc(it.size)} &times; ${it.quantity}</span></div></div><strong>${formatPrice(it.price * it.quantity, store)}</strong></div>`).join('')}</div>
       <div class="summary-line"><span>Subtotal</span><strong>${formatPrice(subtotal, store)}</strong></div>
-      <div class="summary-line"><span>Shipping</span><span>${ship > 0 ? formatPrice(ship, store) : 'Free Nationwide Shipping'}</span></div>
+      <div class="summary-line"><span>Shipping</span><span>${ship > 0 ? formatPrice(ship, store) : 'Worldwide Shipping'}</span></div>
       <div class="summary-line total"><span>Total</span><strong>${formatPrice(total, store)}</strong></div>
       <button type="submit" class="aoud-btn aoud-btn-black aoud-btn-full">Complete Order &mdash; ${formatPrice(total, store)}</button>
     </div></div>

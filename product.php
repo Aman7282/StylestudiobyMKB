@@ -69,8 +69,8 @@ $waText = rawurlencode("Assalam-o-Alaikum StyleStudioByMKB! I would like to inqu
 
 $isMto = !empty($product['is_made_to_order']);
 $dispatchTimeline = $isMto
-    ? '10–21 working days (individually hand-embellished and stitched to order)'
-    : '2–4 working days nationwide across Pakistan (Ready to Ship)';
+    ? '10–21 working days (individually hand-embellished and stitched to order — shipping worldwide)'
+    : '2–5 working days (Ready to Ship — shipping worldwide)';
 
 $pageTitle = $product['title'];
 require_once __DIR__ . '/includes/header.php';
@@ -239,7 +239,7 @@ require_once __DIR__ . '/includes/header.php';
                         <i class="las la-plus"></i>
                     </summary>
                     <div class="mkb-faq-answer">
-                        <p>Estimated dispatch time for <strong><?php echo htmlspecialchars($product['title']); ?></strong> (<?php echo htmlspecialchars($product['category_name'] ?? 'StyleStudioByMKB'); ?>) is <strong><?php echo $dispatchTimeline; ?></strong>. Complimentary nationwide shipping is included across Pakistan, and urgent event delivery can be requested on WhatsApp at <strong><?php echo htmlspecialchars($primaryWaDisplay); ?></strong>.</p>
+                        <p>Estimated dispatch time for <strong><?php echo htmlspecialchars($product['title']); ?></strong> (<?php echo htmlspecialchars($product['category_name'] ?? 'StyleStudioByMKB'); ?>) is <strong><?php echo $dispatchTimeline; ?></strong>. We offer express <strong>worldwide shipping</strong>, and urgent event delivery can be requested on WhatsApp at <strong><?php echo htmlspecialchars($primaryWaDisplay); ?></strong>.</p>
                     </div>
                 </details>
 

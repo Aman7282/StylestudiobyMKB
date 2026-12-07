@@ -5067,3 +5067,15 @@ body {
 .mkb-wa-floating-wrap {
     z-index: 1090;
 }
+
+
+/* v4.5 — Quick Services Strip Directly After Hero Section */
+.mkb-after-hero-services {
+    background: linear-gradient(180deg, #fff5f8 0%, #ffffff 100%);
+    padding: 20px 0 12px;
+}
+
+.mkb-hero-services-bar {
+    margin-bottom: 0 !important;
+    max-width: 1180px;
+}

@@ -28,6 +28,9 @@ if ($orderQuery !== '') {
 }
 
 $pageTitle = 'Track My Order';
+$pageMetaTitle = 'Track Your Order — Live Dispatch & Custom Stitching Status | StyleStudioByMKB';
+$pageDescription = 'Track your StyleStudioByMKB order or bespoke custom-stitching status online using your Order Number (MKB-1001), Custom Reference (MKB-CUST-1001), or phone number.';
+$pageKeywords = 'track StyleStudioByMKB order, check Pakistani dress dispatch status, custom stitching order status, Shop MKB order tracking';
 require_once __DIR__ . '/includes/header.php';
 ?>
 <section class="aoud-page-header">

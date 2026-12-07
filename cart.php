@@ -23,6 +23,7 @@ $shippingFee = (float)getSetting('shipping_fee', '0');
 $total = $subtotal + ($subtotal > 0 ? $shippingFee : 0);
 
 $pageTitle = 'Shopping Bag';
+$pageRobots = 'noindex, nofollow';
 require_once __DIR__ . '/includes/header.php';
 ?>
 <section class="aoud-page-header">

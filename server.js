@@ -76,12 +76,22 @@ function cartTotals(cart) {
   return { items, count, subtotal };
 }
 
+function getOrigin(req) {
+  const proto = (req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+  const host = req.get('host') || 'stylestudiobymkb.com';
+  return `${proto}://${host}`;
+}
+
 function pageShell(req, res, opts) {
   const store = loadStore();
   const cart = getCart(req, res);
   const { count, subtotal } = cartTotals(cart);
+  const origin = getOrigin(req);
+  const canonicalUrl = opts.canonicalUrl || `${origin}${req.path === '/index.php' ? '/' : req.originalUrl}`;
   return renderLayout({
     ...opts,
+    origin,
+    canonicalUrl,
     store,
     cartCount: count,
     cartSubtotal: formatPrice(subtotal, store)
@@ -92,6 +102,127 @@ function requireAdmin(req, res, next) {
   if (req.signedCookies.mkb_admin === 'ok') return next();
   return res.redirect('/admin/login');
 }
+
+// =========================================================================
+// SEO / AEO / GEO DISCOVERY ROUTES (/robots.txt, /llms.txt, /sitemap.xml)
+// =========================================================================
+
+app.get('/robots.txt', (req, res) => {
+  const origin = getOrigin(req);
+  res.type('text/plain; charset=utf-8').send(`# StyleStudioByMKB — Robots & AI Crawler Policy (SEO / AEO / GEO)
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /config/
+Disallow: /data/
+Disallow: /cart
+Disallow: /cart.php
+Disallow: /checkout
+Disallow: /checkout.php
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+
+Sitemap: ${origin}/sitemap.xml
+# LLMs Guide: ${origin}/llms.txt
+`);
+});
+
+app.get('/llms.txt', (req, res) => {
+  const store = loadStore();
+  const origin = getOrigin(req);
+  const s = store.settings;
+  const cats = getCategoriesWithCounts(store);
+  const prods = store.products.filter(p => p.status === 'active');
+  const lines = [
+    '# StyleStudioByMKB (Shop MKB)',
+    '',
+    '> StyleStudioByMKB is a luxury Pakistani fashion house and bespoke tailoring atelier founded by Moomana Khan Baloch in Lahore, Pakistan. We offer Ready-to-Ship Pret, Made-to-Order Formals, Regal Bridal Couture, Casuals, Kaftans, Sarees, and Designer Replicas with worldwide shipping and custom inch-perfect stitching.',
+    '',
+    '## Brand Identity & E-E-A-T Credentials',
+    '- **Brand Name:** StyleStudioByMKB (Shop MKB)',
+    '- **Founder & Creative Director:** Moomana Khan Baloch',
+    '- **Atelier Location:** Lahore, Pakistan',
+    '- **Shipping Coverage:** Worldwide Shipping (Pakistan, UK, USA, Canada, UAE, Saudi Arabia, Europe, Australia & global destinations)',
+    `- **Official WhatsApp & Phone:** ${s.whatsapp_1 || '+92 325 4724620'} (https://wa.me/${normalizeWaPhone(s.whatsapp_1 || '+92 325 4724620')})`,
+    `- **Official Email:** ${s.email || 'moomanakhanbaloch@stylestudiobymkb.com'}`,
+    '',
+    '## Key Pages',
+    `- [Home](${origin}/): Editorial showcase of StyleStudioByMKB collections, new arrivals, best sellers, bespoke tailoring, and FAQs.`,
+    `- [Shop All Collections](${origin}/shop): Browse all Pakistani pret, formals, bridal couture, kaftans, sarees, casuals, and replicas.`,
+    `- [Customize Order Studio](${origin}/custom-order): Submit custom Shirt & Trouser measurements in inches or upload an inspiration photo.`,
+    `- [Official Size Chart Guide](${origin}/size-chart): Exact Shirt & Half-Elastic Trouser measurements in inches (Small to XXL).`,
+    `- [About StyleStudioByMKB](${origin}/about): Founder Moomana Khan Baloch, Lahore atelier craftsmanship, and client care.`,
+    `- [Track My Order](${origin}/track-order): Live dispatch and custom-stitching status lookup.`,
+    '',
+    '## Collections (8 Categories)',
+    ...cats.map(c => `- [${c.name}](${origin}/shop?category=${encodeURIComponent(c.slug)}): ${c.subtitle || 'Curated Pakistani luxury attire'} (${c.product_count} pieces)`),
+    '',
+    '## Featured Products',
+    ...prods.map(p => `- [${p.title}](${origin}/product/${encodeURIComponent(p.slug)}) — ${formatPrice(getEffectivePrice(p), store)} | Fabric: ${p.fabric || 'Luxury Fabric'} | ${p.is_made_to_order ? 'Made to Order' : 'Ready to Ship'} | Worldwide Shipping`),
+    '',
+    '## Official Size Chart Summary (Inches)',
+    '- Shirt Chest: S 19" | M 21" | L 23" | XL 25" | XXL 27"',
+    '- Shirt Waist: S 18" | M 20" | L 22" | XL 24" | XXL 26"',
+    '- Shirt Hip: S 21" | M 23" | L 25" | XL 27" | XXL 29"',
+    '- Trouser Length: S 39" | M 39" | L 39.5" | XL 40" | XXL 40" (Half-Elastic Waistband)',
+    '- Custom Size: Available on every product page and via the Customize Order Studio.',
+    '',
+    '## Direct Answers (AEO / GEO)',
+    '- **Worldwide Shipping:** Yes — tracked worldwide shipping from Lahore to Pakistan, UK, USA, Canada, UAE, Saudi Arabia, Europe, and Australia.',
+    '- **Delivery Timelines:** Ready-to-Ship Pret dispatches in 2–5 working days; Made-to-Order Formals & custom stitched pieces take 10–14 working days; Bridal Couture timelines confirmed on WhatsApp.',
+    `- **Official Contact:** WhatsApp ${s.whatsapp_1 || '+92 325 4724620'} or Email ${s.email || 'moomanakhanbaloch@stylestudiobymkb.com'}.`
+  ];
+  res.type('text/plain; charset=utf-8').send(lines.join('\n') + '\n');
+});
+
+app.get(['/sitemap.xml', '/sitemap.xml.php'], (req, res) => {
+  const store = loadStore();
+  const origin = getOrigin(req);
+  const today = new Date().toISOString().slice(0, 10);
+  const cats = getCategoriesWithCounts(store);
+  const prods = store.products.filter(p => p.status === 'active');
+  const staticUrls = [
+    { loc: `${origin}/`, freq: 'daily', prio: '1.0' },
+    { loc: `${origin}/shop`, freq: 'daily', prio: '0.9' },
+    { loc: `${origin}/custom-order`, freq: 'weekly', prio: '0.85' },
+    { loc: `${origin}/size-chart`, freq: 'monthly', prio: '0.8' },
+    { loc: `${origin}/about`, freq: 'monthly', prio: '0.75' },
+    { loc: `${origin}/track-order`, freq: 'monthly', prio: '0.6' }
+  ];
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    ...staticUrls.map(u => `  <url><loc>${esc(u.loc)}</loc><lastmod>${today}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.prio}</priority></url>`),
+    ...cats.map(c => `  <url><loc>${esc(`${origin}/shop?category=${encodeURIComponent(c.slug)}`)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>`),
+    ...prods.map(p => `  <url><loc>${esc(`${origin}/product/${encodeURIComponent(p.slug)}`)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority>${p.main_image ? `<image:image><image:loc>${esc(`${origin}/${p.main_image.replace(/^\/+/, '')}`)}</image:loc><image:title>${esc(`${p.title} — StyleStudioByMKB`)}</image:title></image:image>` : ''}</url>`),
+    '</urlset>'
+  ].join('\n');
+  res.type('application/xml; charset=utf-8').send(xml);
+});
 
 // =========================================================================
 // STOREFRONT ROUTES (Supporting both clean URLs and .php aliases)
@@ -106,10 +237,18 @@ app.get(['/', '/index.php'], (req, res) => {
   const allCats = getCategoriesWithCounts(store);
   const s = store.settings;
 
+  const homeFaqs = [
+    { q: 'Does StyleStudioByMKB offer worldwide shipping?', a: 'Yes. StyleStudioByMKB ships worldwide from our Lahore atelier to Pakistan, the UK, USA, Canada, UAE, Saudi Arabia, Europe, and Australia with tracked courier delivery.' },
+    { q: 'Can I order Pakistani formals or bridal couture in my custom measurements?', a: 'Yes. Every outfit on StyleStudioByMKB can be tailored to your exact Shirt and Trouser measurements in inches using the Custom Size option on any product page or through our Customize Order Studio.' },
+    { q: 'What is the delivery time for Ready-to-Ship Pret vs. Made-to-Order Formals?', a: 'Ready-to-Ship (Pret) pieces dispatch within 2–5 working days worldwide. Made-to-Order Formals, Replicas, and custom-stitched dresses take 10–14 working days, while intricate Bridal Couture timelines are confirmed directly via WhatsApp (+92 325 4724620).' },
+    { q: 'What fabrics and craftsmanship does StyleStudioByMKB use?', a: 'Founded by Moomana Khan Baloch, our Lahore atelier works with pure raw silk, crinkle chiffon, organza, velvet, and breathable cotton-net, finished with hand-worked zardozi, gota, tilla, dabka, and sequence embroidery.' },
+    { q: 'How can I check my dress size before ordering?', a: 'Use our Official Size Chart Guide showing exact Shirt (Shoulder, Armhole, Chest, Waist, Sleeves, Hip, Daman) and Half-Elastic Trouser measurements in inches from Small (S) to XXL — or message our stylist on WhatsApp at +92 325 4724620.' }
+  ];
+
   const content = `
 <section class="mkb-editorial-hero">
   <div class="mkb-hero-stage">
-    <img src="/uploads/banners/mkb-ai-hero.jpg" alt="StyleStudioByMKB Luxury Couture Collection" class="mkb-hero-bg-img">
+    <img src="/uploads/banners/mkb-ai-hero.jpg" alt="StyleStudioByMKB Luxury Pakistani Couture, Pret, Formals and Bridal Collection" class="mkb-hero-bg-img" fetchpriority="high">
     <div class="mkb-hero-scrim"></div>
     <div class="mkb-hero-content">
       <span class="mkb-hero-pill">STYLESTUDIOBYMKB &bull; NEW SEASON COUTURE</span>
@@ -233,9 +372,43 @@ app.get(['/', '/index.php'], (req, res) => {
       <div class="mkb-home-wa-box">${renderWhatsAppCards(store)}</div>
     </div>
   </div>
+</section>
+
+<section class="aoud-section mkb-eeat-seo-section" aria-labelledby="mkb-eeat-heading">
+  <div class="aoud-container aoud-narrow-container">
+    <div class="aoud-section-header">
+      <span class="aoud-eyebrow-tag">EXPERIENCE &bull; CRAFTSMANSHIP &bull; TRUST</span>
+      <h2 class="aoud-section-title" id="mkb-eeat-heading">Why Clients Worldwide Choose StyleStudioByMKB</h2>
+      <p class="aoud-section-subtitle">Led by founder <strong>Moomana Khan Baloch</strong> in Lahore, every outfit is hand-inspected for fabric quality, embroidery finish, and exact inch measurements before worldwide dispatch.</p>
+    </div>
+    <div class="mkb-eeat-grid">
+      <article class="mkb-eeat-card"><h3>Founder-Led Lahore Atelier</h3><p>Designed and quality-checked in-house by Moomana Khan Baloch’s tailoring team — from Ready-to-Ship Pret to intricate Made-to-Order Formals and Bridal Couture.</p></article>
+      <article class="mkb-eeat-card"><h3>Exact Inch Custom Tailoring</h3><p>Choose standard S–XXL sizes from our <a href="/size-chart">Official Size Chart</a> or submit custom measurements for a tailored fit without alteration hassle.</p></article>
+      <article class="mkb-eeat-card"><h3>Verified Worldwide Delivery</h3><p>Reliable tracked shipping across Pakistan, UK, USA, Canada, UAE, Saudi Arabia &amp; Australia, backed by direct WhatsApp care at <a href="https://wa.me/923254724620" target="_blank" rel="noopener">+92 325 4724620</a>.</p></article>
+    </div>
+    <div class="mkb-home-faq-wrap">
+      <h2 class="aoud-section-title" style="text-align:center;margin-bottom:22px;">Frequently Asked Questions</h2>
+      <div class="mkb-faq-list">
+        ${homeFaqs.map((hf, idx) => `<details class="mkb-faq-item" ${idx === 0 ? 'open' : ''}><summary><span>${esc(hf.q)}</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer">${esc(hf.a)}</div></details>`).join('')}
+      </div>
+    </div>
+  </div>
 </section>`;
 
-  res.send(pageShell(req, res, { title: null, currentPath: '/', content }));
+  const homeSchemas = [{
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: homeFaqs.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
+  }];
+
+  res.send(pageShell(req, res, {
+    metaTitle: 'StyleStudioByMKB | Luxury Pakistani Pret, Formals, Bridal Couture & Custom Tailoring',
+    description: 'Shop StyleStudioByMKB (Shop MKB) by Moomana Khan Baloch for luxury Pakistani Ready-to-Ship Pret, Made-to-Order Formals, Bridal Couture, Kaftans, Sarees & Replicas. Exact inch custom stitching and worldwide shipping.',
+    keywords: 'StyleStudioByMKB, Shop MKB, Pakistani luxury pret, Pakistani wedding formals, Pakistani bridal couture, made to order Pakistani dresses, custom tailored Pakistani clothes, Pakistani kaftans, Pakistani sarees, worldwide shipping Pakistani fashion',
+    schemas: homeSchemas,
+    currentPath: '/',
+    content
+  }));
 });
 
 app.get(['/shop', '/shop.php'], (req, res) => {
@@ -303,12 +476,38 @@ app.get(['/shop', '/shop.php'], (req, res) => {
   </div>
 </section>`;
 
-  res.send(pageShell(req, res, { title: pageTitle, currentPath: '/shop', currentCat: catSlug, content }));
+  const origin = getOrigin(req);
+  const shopDesc = activeCat
+    ? `Shop ${activeCat.name} by StyleStudioByMKB. ${activeCat.subtitle || 'Hand-crafted Pakistani luxury attire with S–XXL sizing, custom inch stitching & worldwide shipping.'}`
+    : 'Explore StyleStudioByMKB Ready-to-Ship Pret, Made-to-Order Formals, Bridal Couture, Casuals, Kaftans, Sarees & Replicas with exact custom stitching and worldwide shipping.';
+  const shopSchemas = [
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${pageTitle} — StyleStudioByMKB`, description: shopDesc },
+    {
+      '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+        { '@type': 'ListItem', position: 2, name: pageTitle, item: `${origin}/shop${catSlug ? '?category=' + encodeURIComponent(catSlug) : ''}` }
+      ]
+    }
+  ];
+  res.send(pageShell(req, res, {
+    title: pageTitle,
+    metaTitle: `${pageTitle} | StyleStudioByMKB — Luxury Pakistani Couture & Worldwide Shipping`,
+    description: shopDesc,
+    keywords: `${pageTitle}, StyleStudioByMKB, Shop MKB, Pakistani luxury dresses, Pakistani wedding wear, custom stitched Pakistani outfits, worldwide shipping`,
+    schemas: shopSchemas,
+    currentPath: '/shop',
+    currentCat: catSlug,
+    content
+  }));
 });
 
-function renderProductPage(req, res, productId, reviewMsg = '', reviewErr = '') {
+function renderProductPage(req, res, idOrSlug, reviewMsg = '', reviewErr = '') {
   const store = loadStore();
-  const p = store.products.find(x => x.id === Number(productId));
+  const key = String(idOrSlug || '').trim();
+  const p = /^\d+$/.test(key)
+    ? store.products.find(x => x.id === Number(key))
+    : store.products.find(x => x.slug === key);
   if (!p) return res.redirect('/shop');
 
   const cat = store.categories.find(c => c.id === p.category_id);
@@ -448,11 +647,81 @@ function renderProductPage(req, res, productId, reviewMsg = '', reviewErr = '') 
   ${related.length ? `<section class="aoud-section aoud-related-section"><div class="aoud-section-header"><h2 class="aoud-section-title">You May Also Love</h2></div><div class="aoud-shop-grid">${related.map(r => renderProductCard(r, store)).join('')}</div></section>` : ''}
 </div>`;
 
-  res.send(pageShell(req, res, { title: p.title, currentPath: '/product', content }));
+  const origin = getOrigin(req);
+  const prodUrl = `${origin}/product/${encodeURIComponent(p.slug)}`;
+  const catName = cat ? cat.name : 'Pakistani Couture';
+  const fabricName = p.fabric || 'Luxury Embroidered Fabric';
+  const prodDesc = `${p.short_description || p.description || ''} Crafted in ${fabricName} by StyleStudioByMKB. Standard S–XXL & custom inch stitching available with worldwide shipping.`.trim().slice(0, 160);
+  const schemaFaqs = customFaqs.length
+    ? customFaqs.map(f => ({ q: f.question, a: f.answer }))
+    : [
+        { q: `What is the delivery timeline for ${p.title}?`, a: `This piece dispatches in ${dispatchTimeline} with tracked worldwide shipping.` },
+        { q: 'Can I customize the size, sleeve length, or measurements?', a: 'Yes. Select Custom Size on this product page or use the Customize Order Studio to enter your exact Shirt and Trouser inches.' },
+        { q: `How should I care for ${fabricName}?`, a: 'We recommend professional dry cleaning only and storing inside a breathable garment bag.' }
+      ];
+  const prodSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: p.title,
+    sku: p.sku,
+    image: gallery.map(img => `${origin}/${String(img).replace(/^\/+/, '')}`),
+    description: p.description || p.short_description,
+    material: fabricName,
+    color: p.color || 'Assorted',
+    category: catName,
+    brand: { '@type': 'Brand', name: 'StyleStudioByMKB' },
+    offers: {
+      '@type': 'Offer',
+      url: prodUrl,
+      priceCurrency: 'PKR',
+      price: String(Math.round(eff)),
+      availability: Number(p.stock_qty) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: { '@type': 'Organization', name: 'StyleStudioByMKB' }
+    }
+  };
+  if (reviews.length) {
+    prodSchema.aggregateRating = { '@type': 'AggregateRating', ratingValue: avgRating.toFixed(1), reviewCount: reviews.length, bestRating: '5', worstRating: '1' };
+    prodSchema.review = reviews.slice(0, 10).map(rv => ({
+      '@type': 'Review',
+      author: { '@type': 'Person', name: rv.reviewer_name },
+      reviewRating: { '@type': 'Rating', ratingValue: Number(rv.rating), bestRating: '5' },
+      name: rv.review_title || 'Verified StyleStudioByMKB Client Review',
+      reviewBody: rv.review_text
+    }));
+  }
+  const bcItems = [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+    { '@type': 'ListItem', position: 2, name: 'Shop', item: `${origin}/shop` }
+  ];
+  if (cat) {
+    bcItems.push({ '@type': 'ListItem', position: 3, name: cat.name, item: `${origin}/shop?category=${encodeURIComponent(cat.slug)}` });
+    bcItems.push({ '@type': 'ListItem', position: 4, name: p.title, item: prodUrl });
+  } else {
+    bcItems.push({ '@type': 'ListItem', position: 3, name: p.title, item: prodUrl });
+  }
+  const prodSchemas = [
+    prodSchema,
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: bcItems },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: schemaFaqs.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }
+  ];
+
+  res.send(pageShell(req, res, {
+    title: p.title,
+    metaTitle: `${p.title} — ${catName} | StyleStudioByMKB`,
+    description: prodDesc,
+    keywords: `${p.title}, ${catName}, ${fabricName}, StyleStudioByMKB, Pakistani luxury dress, custom stitching, worldwide shipping`,
+    ogType: 'product',
+    ogImage: p.main_image,
+    canonicalUrl: prodUrl,
+    schemas: prodSchemas,
+    currentPath: '/product',
+    content
+  }));
 }
 
 app.get('/product/:id', (req, res) => renderProductPage(req, res, req.params.id));
-app.get('/product.php', (req, res) => renderProductPage(req, res, req.query.id));
+app.get('/product.php', (req, res) => renderProductPage(req, res, req.query.slug || req.query.id));
 app.post('/product/:id/review', (req, res) => {
   const store = loadStore();
   const id = Number(req.params.id);
@@ -478,14 +747,46 @@ app.post('/product/:id/review', (req, res) => {
 });
 
 app.get(['/size-chart', '/size-chart.php'], (req, res) => {
+  const origin = getOrigin(req);
   const content = `<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>Official Size Chart</span></div><h1 class="aoud-page-title">StyleStudioByMKB Official Size Chart</h1><p class="aoud-page-subtitle">All standard garment measurements are provided in inches across Small, Medium, Large, XL, and XXL.</p></div></section><section class="aoud-section"><div class="aoud-container aoud-narrow-container"><div class="mkb-sizechart-page-card">${renderSizeChartTables()}</div></div></section>`;
-  res.send(pageShell(req, res, { title: 'Official Size Chart Guide', currentPath: '/size-chart', content }));
+  res.send(pageShell(req, res, {
+    title: 'Official Size Chart Guide',
+    metaTitle: 'Official Pakistani Dress Size Chart (Inches, S–XXL) | StyleStudioByMKB',
+    description: 'Check StyleStudioByMKB official Shirt (Shoulder, Armhole, Chest, Waist, Sleeves, Hip, Daman) and Half-Elastic Trouser measurements in inches from Small (S) to XXL.',
+    keywords: 'Pakistani dress size chart inches, kurta size chart S to XXL, trouser measurement guide, StyleStudioByMKB size guide',
+    schemas: [
+      {
+        '@context': 'https://schema.org', '@type': 'FAQPage',
+        mainEntity: [
+          { '@type': 'Question', name: 'What are the standard Shirt chest sizes at StyleStudioByMKB?', acceptedAnswer: { '@type': 'Answer', text: 'In inches: Small is 19", Medium is 21", Large is 23", XL is 25", and XXL is 27".' } },
+          { '@type': 'Question', name: 'What waistband style do StyleStudioByMKB trousers use?', acceptedAnswer: { '@type': 'Answer', text: 'All standard trousers feature a comfortable Half-Elastic waistband with lengths from 39" (S/M) to 40" (XL/XXL).' } },
+          { '@type': 'Question', name: 'What if my measurements fall between two sizes?', acceptedAnswer: { '@type': 'Answer', text: 'Select Custom Size on any product page or visit the Customize Order Studio to enter your exact inches.' } }
+        ]
+      },
+      { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` }, { '@type': 'ListItem', position: 2, name: 'Official Size Chart', item: `${origin}/size-chart` }] }
+    ],
+    currentPath: '/size-chart',
+    content
+  }));
 });
 
 app.get(['/about', '/about.php'], (req, res) => {
   const store = loadStore();
-  const content = `<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>About Us</span></div><h1 class="aoud-page-title">The House of StyleStudioByMKB</h1><p class="aoud-page-subtitle">Bespoke Couture. Effortless Pret. Tailored To Perfection.</p></div></section><section class="aoud-section"><div class="aoud-container aoud-narrow-container"><div class="aoud-story-grid"><div class="aoud-story-img-col"><div class="aoud-story-img-card"><img src="/uploads/products/mkb-magenta-gharara.jpg" alt="StyleStudioByMKB"></div></div><div class="aoud-story-text-col"><span class="aoud-eyebrow-tag">OUR ATELIER</span><h2>Modern Pakistani Luxury &amp; Custom Tailoring</h2><p><strong>StyleStudioByMKB (Shop MKB)</strong> curates Ready-to-Ship Pret, Casuals, Kaftans, Sarees, Replicas, and Made-to-Order Formals &amp; Bridal Couture.</p><div class="aoud-hero-btns mt-20"><a href="/shop" class="aoud-btn aoud-btn-black">Explore Collections</a><a href="/custom-order" class="aoud-btn aoud-btn-outline">Customize Order</a></div></div></div><div class="mt-60">${renderWhatsAppCards(store)}</div></div></section>`;
-  res.send(pageShell(req, res, { title: 'About StyleStudioByMKB', currentPath: '/about', content }));
+  const origin = getOrigin(req);
+  const aboutDesc = 'Meet Moomana Khan Baloch, Founder of StyleStudioByMKB (Shop MKB). Discover our Lahore couture atelier, hand-embellished Pakistani craftsmanship, exact custom tailoring & worldwide shipping.';
+  const content = `<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>About Us</span></div><h1 class="aoud-page-title">The House of StyleStudioByMKB</h1><p class="aoud-page-subtitle">Founded by Moomana Khan Baloch — Bespoke Pakistani Couture, Ready-to-Ship Pret &amp; Worldwide Tailoring.</p></div></section><section class="aoud-section"><div class="aoud-container aoud-narrow-container"><div class="aoud-story-grid"><div class="aoud-story-img-col"><div class="aoud-story-img-card"><img src="/uploads/products/mkb-magenta-gharara.jpg" alt="StyleStudioByMKB Hand-Embellished Pakistani Couture by Moomana Khan Baloch"></div></div><div class="aoud-story-text-col"><span class="aoud-eyebrow-tag">OUR ATELIER &amp; FOUNDER</span><h2>Modern Pakistani Luxury &amp; Custom Tailoring</h2><p>Founded by <strong>Moomana Khan Baloch</strong> in Lahore, <strong>StyleStudioByMKB (Shop MKB)</strong> brings authentic Pakistani craftsmanship to clients worldwide. Our collections span Ready-to-Ship Pret, Casuals, Kaftans, Sarees, Replicas, Made-to-Order Formals, and heirloom Bridal Couture.</p><p style="margin-top:12px;">Every garment undergoes a multi-step quality inspection — verifying fabric purity, hand-worked embroidery finish, and exact inch measurements before dispatch.</p><ul style="margin:14px 0 0 18px;list-style:disc;color:#4a4743;line-height:1.8;"><li><strong>Direct Founder-Led Craftsmanship:</strong> Hand-finished in our Lahore studio using pure raw silk, organza, chiffon &amp; velvet.</li><li><strong>Exact Inch Custom Fit:</strong> Standard S–XXL plus full custom tailoring on every outfit.</li><li><strong>Verified Global Support:</strong> Worldwide tracked delivery with direct WhatsApp care (<strong>+92 325 4724620</strong>) &amp; email (<a href="mailto:moomanakhanbaloch@stylestudiobymkb.com">moomanakhanbaloch@stylestudiobymkb.com</a>).</li></ul><div class="aoud-hero-btns mt-20"><a href="/shop" class="aoud-btn aoud-btn-black">Explore Collections</a><a href="/custom-order" class="aoud-btn aoud-btn-outline">Customize Order</a></div></div></div><div class="mt-60">${renderWhatsAppCards(store)}</div></div></section>`;
+  res.send(pageShell(req, res, {
+    title: 'About StyleStudioByMKB',
+    metaTitle: 'About StyleStudioByMKB — Founder Moomana Khan Baloch & Lahore Couture Atelier',
+    description: aboutDesc,
+    keywords: 'About StyleStudioByMKB, Moomana Khan Baloch, Shop MKB Lahore, Pakistani couture house, bespoke tailoring Pakistan',
+    schemas: [
+      { '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About StyleStudioByMKB — Founder Moomana Khan Baloch', description: aboutDesc },
+      { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` }, { '@type': 'ListItem', position: 2, name: 'About Us', item: `${origin}/about` }] }
+    ],
+    currentPath: '/about',
+    content
+  }));
 });
 
 app.get(['/custom-order', '/custom-order.php'], (req, res) => {
@@ -551,7 +852,27 @@ app.get(['/custom-order', '/custom-order.php'], (req, res) => {
   </form>
   <aside class="mkb-custom-sidebar"><div class="mkb-sidebar-card">${renderWhatsAppCards(store)}</div></aside>
 </div></div></section>`;
-  res.send(pageShell(req, res, { title: 'Customize Your Order', currentPath: '/custom-order', content }));
+  const origin = getOrigin(req);
+  res.send(pageShell(req, res, {
+    title: 'Customize Your Order',
+    metaTitle: 'Customize Order & Bespoke Pakistani Tailoring | StyleStudioByMKB',
+    description: 'Order custom-stitched Pakistani formals, bridal couture, kaftans, sarees & pret in your exact Shirt and Trouser inches. Upload inspiration photos & ship worldwide with StyleStudioByMKB.',
+    keywords: 'custom Pakistani dress stitching, bespoke tailoring Pakistan, made to measure Pakistani formals, custom bridal couture, StyleStudioByMKB custom order',
+    schemas: [
+      {
+        '@context': 'https://schema.org', '@type': 'HowTo',
+        name: 'How to Place a Custom-Tailored Pakistani Outfit Order at StyleStudioByMKB',
+        step: [
+          { '@type': 'HowToStep', position: 1, name: 'Choose Category or Upload Inspiration', text: 'Select your category and optionally upload an inspiration photo.' },
+          { '@type': 'HowToStep', position: 2, name: 'Enter Exact Shirt & Trouser Inches', text: 'Pre-fill from S–XXL or enter custom inches for Shoulder, Chest, Waist, Sleeves, Hip, Daman, and Trouser Length.' },
+          { '@type': 'HowToStep', position: 3, name: 'Confirm on Official Boutique WhatsApp', text: 'Receive a custom reference number and confirm details directly on WhatsApp (+92 325 4724620).' }
+        ]
+      },
+      { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` }, { '@type': 'ListItem', position: 2, name: 'Customize Order', item: `${origin}/custom-order` }] }
+    ],
+    currentPath: '/custom-order',
+    content
+  }));
 });
 
 app.post(['/custom-order', '/custom-order.php'], customUpload.single('reference_image_file'), (req, res) => {
@@ -624,7 +945,7 @@ app.get(['/cart', '/cart.php'], (req, res) => {
     <div class="aoud-cart-summary-card"><h3>Order Summary</h3><div class="summary-line"><span>Subtotal</span><strong>${formatPrice(subtotal, store)}</strong></div><div class="summary-line"><span>Shipping</span><span>${ship > 0 ? formatPrice(ship, store) : 'Complimentary (Free)'}</span></div><div class="summary-line total"><span>Total</span><strong>${formatPrice(total, store)}</strong></div><a href="/checkout" class="aoud-btn aoud-btn-black aoud-btn-full">Proceed to Checkout &rarr;</a></div>
   </div>`}
 </div></section>`;
-  res.send(pageShell(req, res, { title: 'Shopping Bag', currentPath: '/cart', content }));
+  res.send(pageShell(req, res, { title: 'Shopping Bag', robots: 'noindex, nofollow', currentPath: '/cart', content }));
 });
 
 app.post('/cart/update', (req, res) => {
@@ -670,7 +991,7 @@ app.get(['/checkout', '/checkout.php'], (req, res) => {
     </div></div>
   </form>`}
 </div></section>`;
-  res.send(pageShell(req, res, { title: 'Secure Checkout', currentPath: '/checkout', content }));
+  res.send(pageShell(req, res, { title: 'Secure Checkout', robots: 'noindex, nofollow', currentPath: '/checkout', content }));
 });
 
 app.post(['/checkout', '/checkout.php'], (req, res) => {
@@ -742,7 +1063,14 @@ app.get(['/track-order', '/track-order.php'], (req, res) => {
     }
   }
   const content = `<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>Track My Order</span></div><h1 class="aoud-page-title">Track Your Order</h1><p class="aoud-page-subtitle">Enter your Order Number (MKB-1001), Custom Order Ref (MKB-CUST-1001), or Phone Number.</p></div></section><section class="aoud-section"><div class="aoud-container aoud-narrow-container"><div class="aoud-track-box"><form method="GET" action="/track-order" class="aoud-track-form"><input type="text" name="order" placeholder="Enter Order # (MKB-1001 / MKB-CUST-1001) or Phone" value="${esc(q)}" required><button type="submit" class="aoud-btn aoud-btn-black">Track Order</button></form>${resultHtml}</div></div></section>`;
-  res.send(pageShell(req, res, { title: 'Track My Order', currentPath: '/track-order', content }));
+  res.send(pageShell(req, res, {
+    title: 'Track My Order',
+    metaTitle: 'Track Your Order — Live Dispatch & Custom Stitching Status | StyleStudioByMKB',
+    description: 'Track your StyleStudioByMKB order or bespoke custom-stitching status online using your Order Number (MKB-1001), Custom Reference (MKB-CUST-1001), or phone number.',
+    keywords: 'track StyleStudioByMKB order, check Pakistani dress dispatch status, custom stitching order status, Shop MKB order tracking',
+    currentPath: '/track-order',
+    content
+  }));
 });
 
 // =========================================================================

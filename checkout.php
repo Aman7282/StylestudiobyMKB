@@ -51,6 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place_order'])) {
 }
 
 $pageTitle = $orderPlaced ? 'Order Confirmed — ' . $orderPlaced['order_number'] : 'Secure Checkout';
+$pageRobots = 'noindex, nofollow';
 require_once __DIR__ . '/includes/header.php';
 ?>
 

@@ -3,9 +3,17 @@ require_once __DIR__ . '/includes/functions.php';
 $pdo = getDB();
 
 $id = (int)($_GET['id'] ?? 0);
-$stmt = $pdo->prepare("SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.id = ?");
-$stmt->execute([$id]);
-$product = $stmt->fetch();
+$slugParam = trim($_GET['slug'] ?? '');
+if ($id > 0) {
+    $stmt = $pdo->prepare("SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.id = ?");
+    $stmt->execute([$id]);
+} elseif ($slugParam !== '') {
+    $stmt = $pdo->prepare("SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.slug = ?");
+    $stmt->execute([$slugParam]);
+} else {
+    $stmt = null;
+}
+$product = $stmt ? $stmt->fetch() : false;
 
 if (!$product) {
     header('Location: ' . assetUrl('shop.php'));
@@ -73,6 +81,104 @@ $dispatchTimeline = $isMto
     : '2–5 working days (Ready to Ship — shipping worldwide)';
 
 $pageTitle = $product['title'];
+$catLabel = $product['category_name'] ?: 'Pakistani Couture';
+$fabricLabel = $product['fabric'] ?: 'Luxury Embroidered Fabric';
+$pageMetaTitle = $product['title'] . ' — ' . $catLabel . ' | StyleStudioByMKB';
+$pageDescription = mb_substr(trim(($product['short_description'] ?: $product['description'] ?: '') . ' Crafted in ' . $fabricLabel . ' by StyleStudioByMKB. Standard S–XXL & custom inch stitching available with worldwide shipping.'), 0, 160);
+$pageKeywords = $product['title'] . ', ' . $catLabel . ', ' . $fabricLabel . ', StyleStudioByMKB, Pakistani luxury dress, custom stitching, worldwide shipping';
+$pageOgType = 'product';
+$pageOgImage = $product['main_image'];
+
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$host = $_SERVER['HTTP_HOST'] ?? 'stylestudiobymkb.com';
+$baseOrigin = $scheme . '://' . $host . (BASE_URL ? rtrim(BASE_URL, '/') : '');
+$productUrl = $baseOrigin . '/product.php?slug=' . urlencode($product['slug']);
+$pageCanonical = $productUrl;
+
+$schemaFaqs = [];
+if (!empty($product['faqs_json'])) {
+    $decF = json_decode($product['faqs_json'], true);
+    if (is_array($decF)) {
+        foreach ($decF as $f) {
+            if (!empty($f['q']) && !empty($f['a'])) $schemaFaqs[] = ['q' => $f['q'], 'a' => $f['a']];
+        }
+    }
+}
+if (empty($schemaFaqs)) {
+    $schemaFaqs = [
+        ['q' => 'What is the delivery timeline for ' . $product['title'] . '?', 'a' => 'This piece dispatches in ' . $dispatchTimeline . ' with tracked worldwide shipping.'],
+        ['q' => 'Can I customize the size, sleeve length, or measurements?', 'a' => 'Yes. Select Custom Size on this product page or use the Customize Order Studio to enter your exact Shirt and Trouser inches.'],
+        ['q' => 'How should I care for ' . $fabricLabel . '?', 'a' => 'We recommend professional dry cleaning only and storing inside a breathable garment bag.']
+    ];
+}
+
+$productSchema = [
+    '@context' => 'https://schema.org',
+    '@type' => 'Product',
+    'name' => $product['title'],
+    'sku' => $product['sku'],
+    'image' => array_map(function($img) use ($baseOrigin) { return $baseOrigin . '/' . ltrim($img, '/'); }, $gallery),
+    'description' => $product['description'] ?: $product['short_description'],
+    'material' => $fabricLabel,
+    'color' => $product['color'] ?: 'Assorted',
+    'category' => $catLabel,
+    'brand' => ['@type' => 'Brand', 'name' => 'StyleStudioByMKB'],
+    'offers' => [
+        '@type' => 'Offer',
+        'url' => $productUrl,
+        'priceCurrency' => 'PKR',
+        'price' => number_format($effectivePrice, 0, '.', ''),
+        'availability' => ((int)$product['stock_qty'] > 0 ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder'),
+        'itemCondition' => 'https://schema.org/NewCondition',
+        'seller' => ['@type' => 'Organization', 'name' => 'StyleStudioByMKB']
+    ]
+];
+if ($reviewCount > 0) {
+    $productSchema['aggregateRating'] = [
+        '@type' => 'AggregateRating',
+        'ratingValue' => number_format($avgRating, 1),
+        'reviewCount' => $reviewCount,
+        'bestRating' => '5',
+        'worstRating' => '1'
+    ];
+    $productSchema['review'] = array_map(function($r) {
+        return [
+            '@type' => 'Review',
+            'author' => ['@type' => 'Person', 'name' => $r['reviewer_name']],
+            'reviewRating' => ['@type' => 'Rating', 'ratingValue' => (int)$r['rating'], 'bestRating' => '5'],
+            'name' => $r['review_title'] ?: 'Verified StyleStudioByMKB Client Review',
+            'reviewBody' => $r['review_text']
+        ];
+    }, array_slice($reviews, 0, 10));
+}
+
+$breadcrumbItems = [
+    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $baseOrigin . '/'],
+    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Shop', 'item' => $baseOrigin . '/shop.php']
+];
+if (!empty($product['category_name'])) {
+    $breadcrumbItems[] = ['@type' => 'ListItem', 'position' => 3, 'name' => $product['category_name'], 'item' => $baseOrigin . '/shop.php?category=' . urlencode($product['category_slug'])];
+    $breadcrumbItems[] = ['@type' => 'ListItem', 'position' => 4, 'name' => $product['title'], 'item' => $productUrl];
+} else {
+    $breadcrumbItems[] = ['@type' => 'ListItem', 'position' => 3, 'name' => $product['title'], 'item' => $productUrl];
+}
+
+$pageSchemas = [
+    $productSchema,
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => $breadcrumbItems
+    ],
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'FAQPage',
+        'mainEntity' => array_map(function($f) {
+            return ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]];
+        }, $schemaFaqs)
+    ]
+];
+
 require_once __DIR__ . '/includes/header.php';
 ?>
 

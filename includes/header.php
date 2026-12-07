@@ -1,24 +1,121 @@
 <?php
 require_once __DIR__ . '/functions.php';
 $siteName = getSetting('site_name', 'StyleStudioByMKB');
+$siteEmail = getSetting('email', 'moomanakhanbaloch@stylestudiobymkb.com');
+$sitePhone = getSetting('phone', '+92 325 4724620');
 $announcement = getSetting('announcement_text', 'WORLDWIDE SHIPPING AVAILABLE • CUSTOM TAILORING & BOUTIQUE WHATSAPP ASSISTANCE: +92 325 4724620');
 $currentPage = basename($_SERVER['PHP_SELF']);
 $currentCat = $_GET['category'] ?? '';
 $categories = getCategories();
 $cartCount = getCartCount();
+
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$host = $_SERVER['HTTP_HOST'] ?? 'stylestudiobymkb.com';
+$origin = $scheme . '://' . $host . (BASE_URL ? rtrim(BASE_URL, '/') : '');
+$reqUri = $_SERVER['REQUEST_URI'] ?? '/';
+$canonicalUrl = isset($pageCanonical) ? $pageCanonical : ($scheme . '://' . $host . $reqUri);
+$metaTitle = isset($pageMetaTitle) ? $pageMetaTitle : (isset($pageTitle) ? $pageTitle . ' | ' . $siteName : $siteName . ' — Luxury Pakistani Pret, Formals, Bridal Couture & Custom Tailoring');
+$metaDescription = isset($pageDescription) ? $pageDescription : 'Shop StyleStudioByMKB (Shop MKB) by Moomana Khan Baloch for luxury Pakistani Ready-to-Ship Pret, Made-to-Order Formals, Bridal Couture, Kaftans, Sarees & Replicas with custom stitching and worldwide shipping.';
+$metaKeywords = isset($pageKeywords) ? $pageKeywords : 'StyleStudioByMKB, Shop MKB, Pakistani luxury pret, Pakistani formals made to order, Pakistani bridal couture, bespoke tailoring Pakistan, custom stitched dresses, Pakistani kaftans, Pakistani sarees, worldwide shipping Pakistani clothes';
+$metaRobots = isset($pageRobots) ? $pageRobots : 'index, follow, max-image-preview:large, max-snippet:-1';
+$ogType = isset($pageOgType) ? $pageOgType : 'website';
+$ogImage = isset($pageOgImage) ? $pageOgImage : ($origin . '/uploads/banners/mkb-ai-hero.jpg');
+if ($ogImage && strpos($ogImage, 'http') !== 0) {
+    $ogImage = $origin . '/' . ltrim($ogImage, '/');
+}
+
+$globalGraph = [
+    '@context' => 'https://schema.org',
+    '@graph' => [
+        [
+            '@type' => 'Organization',
+            '@id' => $origin . '/#organization',
+            'name' => $siteName,
+            'alternateName' => 'Shop MKB',
+            'url' => $origin . '/',
+            'logo' => $origin . '/assets/images/logo-original.jpg',
+            'email' => $siteEmail,
+            'telephone' => $sitePhone,
+            'founder' => [
+                '@type' => 'Person',
+                'name' => 'Moomana Khan Baloch',
+                'jobTitle' => 'Founder & Creative Director'
+            ],
+            'contactPoint' => [
+                '@type' => 'ContactPoint',
+                'telephone' => $sitePhone,
+                'email' => $siteEmail,
+                'contactType' => 'customer service',
+                'areaServed' => 'Worldwide',
+                'availableLanguage' => ['English', 'Urdu']
+            ]
+        ],
+        [
+            '@type' => 'ClothingStore',
+            '@id' => $origin . '/#store',
+            'name' => $siteName,
+            'image' => $origin . '/uploads/banners/mkb-ai-hero.jpg',
+            'url' => $origin . '/',
+            'telephone' => $sitePhone,
+            'email' => $siteEmail,
+            'priceRange' => 'PKR',
+            'address' => [
+                '@type' => 'PostalAddress',
+                'addressLocality' => 'Lahore',
+                'addressRegion' => 'Punjab',
+                'addressCountry' => 'PK'
+            ],
+            'areaServed' => 'Worldwide',
+            'parentOrganization' => ['@id' => $origin . '/#organization']
+        ],
+        [
+            '@type' => 'WebSite',
+            '@id' => $origin . '/#website',
+            'url' => $origin . '/',
+            'name' => $siteName,
+            'description' => 'Luxury Pakistani Pret, Made-to-Order Formals, Bridal Couture, Kaftans, Sarees & Bespoke Tailoring with Worldwide Shipping.',
+            'publisher' => ['@id' => $origin . '/#organization'],
+            'potentialAction' => [
+                '@type' => 'SearchAction',
+                'target' => $origin . '/shop.php?q={search_term_string}',
+                'query-input' => 'required name=search_term_string'
+            ]
+        ]
+    ]
+];
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo isset($pageTitle) ? htmlspecialchars($pageTitle) . ' | ' . htmlspecialchars($siteName) : htmlspecialchars($siteName) . ' — Bespoke Couture, Pret & Made to Order'; ?></title>
+    <title><?php echo htmlspecialchars($metaTitle); ?></title>
+    <meta name="description" content="<?php echo htmlspecialchars($metaDescription); ?>">
+    <meta name="keywords" content="<?php echo htmlspecialchars($metaKeywords); ?>">
+    <meta name="author" content="Moomana Khan Baloch — StyleStudioByMKB">
+    <meta name="robots" content="<?php echo htmlspecialchars($metaRobots); ?>">
+    <link rel="canonical" href="<?php echo htmlspecialchars($canonicalUrl); ?>">
+    <meta property="og:site_name" content="<?php echo htmlspecialchars($siteName); ?>">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:type" content="<?php echo htmlspecialchars($ogType); ?>">
+    <meta property="og:title" content="<?php echo htmlspecialchars($metaTitle); ?>">
+    <meta property="og:description" content="<?php echo htmlspecialchars($metaDescription); ?>">
+    <meta property="og:url" content="<?php echo htmlspecialchars($canonicalUrl); ?>">
+    <meta property="og:image" content="<?php echo htmlspecialchars($ogImage); ?>">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?php echo htmlspecialchars($metaTitle); ?>">
+    <meta name="twitter:description" content="<?php echo htmlspecialchars($metaDescription); ?>">
+    <meta name="twitter:image" content="<?php echo htmlspecialchars($ogImage); ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
     <link rel="icon" href="<?php echo assetUrl('assets/images/logo-original.jpg'); ?>" type="image/jpeg">
-    <link rel="stylesheet" href="<?php echo assetUrl('assets/css/style.css'); ?>?v=5.0">
+    <link rel="stylesheet" href="<?php echo assetUrl('assets/css/style.css'); ?>?v=5.1">
+    <script type="application/ld+json"><?php echo json_encode($globalGraph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>
+    <?php if (!empty($pageSchemas) && is_array($pageSchemas)): foreach ($pageSchemas as $schemaObj): ?>
+    <script type="application/ld+json"><?php echo json_encode($schemaObj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>
+    <?php endforeach; endif; ?>
     <script>
         window.MKB_CONFIG = {
             baseUrl: <?php echo json_encode(BASE_URL); ?>,

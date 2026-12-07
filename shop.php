@@ -47,6 +47,30 @@ $stmt->execute($params);
 $products = $stmt->fetchAll();
 
 $pageTitle = $activeCategory ? $activeCategory['name'] : ($saleOnly ? 'Sale Edits' : ($searchQuery ? 'Search: ' . $searchQuery : 'Shop All Collections'));
+$pageMetaTitle = $pageTitle . ' | StyleStudioByMKB — Luxury Pakistani Couture & Worldwide Shipping';
+$pageDescription = $activeCategory
+    ? 'Shop ' . $activeCategory['name'] . ' by StyleStudioByMKB. ' . ($activeCategory['subtitle'] ?: 'Hand-crafted Pakistani luxury attire with S–XXL sizing, custom inch stitching & worldwide delivery.')
+    : 'Explore StyleStudioByMKB Ready-to-Ship Pret, Made-to-Order Formals, Bridal Couture, Casuals, Kaftans, Sarees & Replicas with exact custom stitching and worldwide shipping.';
+$pageKeywords = $pageTitle . ', StyleStudioByMKB, Shop MKB, Pakistani luxury dresses, Pakistani wedding wear, custom stitched Pakistani outfits, worldwide shipping';
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$host = $_SERVER['HTTP_HOST'] ?? 'stylestudiobymkb.com';
+$baseOrigin = $scheme . '://' . $host . (BASE_URL ? rtrim(BASE_URL, '/') : '');
+$pageSchemas = [
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'CollectionPage',
+        'name' => $pageTitle . ' — StyleStudioByMKB',
+        'description' => $pageDescription
+    ],
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $baseOrigin . '/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => $pageTitle, 'item' => $baseOrigin . '/shop.php' . ($categorySlug ? '?category=' . urlencode($categorySlug) : '')]
+        ]
+    ]
+];
 require_once __DIR__ . '/includes/header.php';
 ?>
 

@@ -75,6 +75,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_order']
 }
 
 $pageTitle = $submittedOrder ? 'Custom Order Submitted — ' . $submittedOrder['reference_number'] : 'Customize Your Order';
+$pageMetaTitle = 'Customize Order & Bespoke Pakistani Tailoring | StyleStudioByMKB';
+$pageDescription = 'Order custom-stitched Pakistani formals, bridal couture, kaftans, sarees & pret in your exact Shirt and Trouser inches. Upload inspiration photos & ship worldwide with StyleStudioByMKB.';
+$pageKeywords = 'custom Pakistani dress stitching, bespoke tailoring Pakistan, made to measure Pakistani formals, custom bridal couture, StyleStudioByMKB custom order';
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$host = $_SERVER['HTTP_HOST'] ?? 'stylestudiobymkb.com';
+$baseOrigin = $scheme . '://' . $host . (BASE_URL ? rtrim(BASE_URL, '/') : '');
+$pageSchemas = [
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'HowTo',
+        'name' => 'How to Place a Custom-Tailored Pakistani Outfit Order at StyleStudioByMKB',
+        'description' => 'Three simple steps to order bespoke stitched Pakistani formals, bridal couture, or pret in your exact inch measurements.',
+        'step' => [
+            ['@type' => 'HowToStep', 'position' => 1, 'name' => 'Choose Category or Upload Inspiration', 'text' => 'Select your desired category (Formals, Bridal Couture, Pret, Kaftans, Sarees, Replicas) and optionally upload a design inspiration photo.'],
+            ['@type' => 'HowToStep', 'position' => 2, 'name' => 'Enter Exact Shirt & Trouser Inches', 'text' => 'Pre-fill from S–XXL or enter exact measurements in inches for Shoulder, Chest, Waist, Sleeves, Hip, Daman, and Trouser Length.'],
+            ['@type' => 'HowToStep', 'position' => 3, 'name' => 'Confirm on Official Boutique WhatsApp', 'text' => 'Receive a custom reference number (MKB-CUST-xxxx) and confirm fabric, shade, and worldwide dispatch directly on WhatsApp (+92 325 4724620).']
+        ]
+    ],
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $baseOrigin . '/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Customize Order', 'item' => $baseOrigin . '/custom-order.php']
+        ]
+    ]
+];
 require_once __DIR__ . '/includes/header.php';
 ?>
 

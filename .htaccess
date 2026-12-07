@@ -1,7 +1,12 @@
 DirectoryIndex index.php
 Options -Indexes
 
-# Protect sensitive config & SQLite database files from direct web access
-<FilesMatch "\.(sqlite|db|sql)$">
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^sitemap\.xml$ sitemap.xml.php [L]
+</IfModule>
+
+# Protect sensitive config, Node store & SQLite database files from direct web access
+<FilesMatch "\.(sqlite|db|sql|json)$">
     Require all denied
 </FilesMatch>

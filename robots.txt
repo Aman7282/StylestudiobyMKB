@@ -1,0 +1,41 @@
+# StyleStudioByMKB — Robots & AI Crawler Policy (SEO / AEO / GEO)
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /config/
+Disallow: /data/
+Disallow: /cart
+Disallow: /cart.php
+Disallow: /checkout
+Disallow: /checkout.php
+
+# Explicit Welcome for AI Search & Answer Engines (AEO / GEO)
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+
+# Sitemap & AI Knowledge Guide
+Sitemap: https://stylestudiobymkb.com/sitemap.xml
+# LLMs Guide: https://stylestudiobymkb.com/llms.txt

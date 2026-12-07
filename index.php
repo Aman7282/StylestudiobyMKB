@@ -14,12 +14,53 @@ $storyTitle = getSetting('story_title', 'Handcrafted Silhouettes. Tailored To Yo
 $storySubtitle = getSetting('story_subtitle', 'Every StyleStudioByMKB ensemble is stitched with artisanal care and available in custom measurements.');
 $storyImage = assetUrl(getSetting('story_image', 'uploads/banners/spring-story.jpg'));
 
+$homeFaqs = [
+    [
+        'q' => 'Does StyleStudioByMKB offer worldwide shipping?',
+        'a' => 'Yes. StyleStudioByMKB ships worldwide from our Lahore atelier to Pakistan, the UK, USA, Canada, UAE, Saudi Arabia, Europe, and Australia with tracked courier delivery.'
+    ],
+    [
+        'q' => 'Can I order Pakistani formals or bridal couture in my custom measurements?',
+        'a' => 'Yes. Every outfit on StyleStudioByMKB can be tailored to your exact Shirt and Trouser measurements in inches using the Custom Size option on any product page or through our Customize Order Studio.'
+    ],
+    [
+        'q' => 'What is the delivery time for Ready-to-Ship Pret vs. Made-to-Order Formals?',
+        'a' => 'Ready-to-Ship (Pret) pieces dispatch within 2–5 working days worldwide. Made-to-Order Formals, Replicas, and custom-stitched dresses take 10–14 working days, while intricate Bridal Couture timelines are confirmed directly via WhatsApp (+92 325 4724620).'
+    ],
+    [
+        'q' => 'What fabrics and craftsmanship does StyleStudioByMKB use?',
+        'a' => 'Founded by Moomana Khan Baloch, our Lahore atelier works with pure raw silk, crinkle chiffon, organza, velvet, and breathable cotton-net, finished with hand-worked zardozi, gota, tilla, dabka, and sequence embroidery.'
+    ],
+    [
+        'q' => 'How can I check my dress size before ordering?',
+        'a' => 'Use our Official Size Chart Guide showing exact Shirt (Shoulder, Armhole, Chest, Waist, Sleeves, Hip, Daman) and Half-Elastic Trouser measurements in inches from Small (S) to XXL — or message our stylist on WhatsApp at +92 325 4724620.'
+    ]
+];
+
+$pageMetaTitle = 'StyleStudioByMKB | Luxury Pakistani Pret, Formals, Bridal Couture & Custom Tailoring';
+$pageDescription = 'Shop StyleStudioByMKB (Shop MKB) by Moomana Khan Baloch for luxury Pakistani Ready-to-Ship Pret, Made-to-Order Formals, Bridal Couture, Kaftans, Sarees & Replicas. Exact inch custom stitching and worldwide shipping.';
+$pageKeywords = 'StyleStudioByMKB, Shop MKB, Pakistani luxury pret, Pakistani wedding formals, Pakistani bridal couture, made to order Pakistani dresses, custom tailored Pakistani clothes, Pakistani kaftans, Pakistani sarees, worldwide shipping Pakistani fashion';
+$pageOgImage = 'uploads/banners/mkb-ai-hero.jpg';
+$pageSchemas = [
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'FAQPage',
+        'mainEntity' => array_map(function($f) {
+            return [
+                '@type' => 'Question',
+                'name' => $f['q'],
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]
+            ];
+        }, $homeFaqs)
+    ]
+];
+
 require_once __DIR__ . '/includes/header.php';
 ?>
 
 <section class="mkb-editorial-hero">
     <div class="mkb-hero-stage">
-        <img src="<?php echo assetUrl('uploads/banners/mkb-ai-hero.jpg'); ?>" alt="StyleStudioByMKB Luxury Couture Collection" class="mkb-hero-bg-img">
+        <img src="<?php echo assetUrl('uploads/banners/mkb-ai-hero.jpg'); ?>" alt="StyleStudioByMKB Luxury Pakistani Couture, Pret, Formals and Bridal Collection" class="mkb-hero-bg-img" fetchpriority="high">
         <div class="mkb-hero-scrim"></div>
         <div class="mkb-hero-content">
             <span class="mkb-hero-pill">STYLESTUDIOBYMKB &bull; NEW SEASON COUTURE</span>
@@ -203,6 +244,46 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
             </div>
             <div class="mkb-home-wa-box"><?php echo renderWhatsAppCards(); ?></div>
+        </div>
+    </div>
+</section>
+
+<!-- E-E-A-T Atelier Authority & AEO/GEO Direct-Answer FAQs -->
+<section class="aoud-section mkb-eeat-seo-section" aria-labelledby="mkb-eeat-heading">
+    <div class="aoud-container aoud-narrow-container">
+        <div class="aoud-section-header">
+            <span class="aoud-eyebrow-tag">EXPERIENCE &bull; CRAFTSMANSHIP &bull; TRUST</span>
+            <h2 class="aoud-section-title" id="mkb-eeat-heading">Why Clients Worldwide Choose StyleStudioByMKB</h2>
+            <p class="aoud-section-subtitle">Led by founder <strong>Moomana Khan Baloch</strong> in Lahore, every outfit is hand-inspected for fabric quality, embroidery finish, and exact inch measurements before worldwide dispatch.</p>
+        </div>
+        <div class="mkb-eeat-grid">
+            <article class="mkb-eeat-card">
+                <h3>Founder-Led Lahore Atelier</h3>
+                <p>Designed and quality-checked in-house by Moomana Khan Baloch’s tailoring team — from Ready-to-Ship Pret to intricate Made-to-Order Formals and Bridal Couture.</p>
+            </article>
+            <article class="mkb-eeat-card">
+                <h3>Exact Inch Custom Tailoring</h3>
+                <p>Choose standard S–XXL sizes from our <a href="<?php echo assetUrl('size-chart.php'); ?>">Official Size Chart</a> or submit custom measurements for a tailored fit without alteration hassle.</p>
+            </article>
+            <article class="mkb-eeat-card">
+                <h3>Verified Worldwide Delivery</h3>
+                <p>Reliable tracked shipping across Pakistan, UK, USA, Canada, UAE, Saudi Arabia &amp; Australia, backed by direct WhatsApp care at <a href="https://wa.me/923254724620" target="_blank" rel="noopener">+92 325 4724620</a>.</p>
+            </article>
+        </div>
+
+        <div class="mkb-home-faq-wrap">
+            <h2 class="aoud-section-title" style="text-align:center;margin-bottom:22px;">Frequently Asked Questions</h2>
+            <div class="mkb-faq-list">
+                <?php foreach ($homeFaqs as $idx => $hf): ?>
+                    <details class="mkb-faq-item" <?php echo $idx === 0 ? 'open' : ''; ?>>
+                        <summary>
+                            <span><?php echo htmlspecialchars($hf['q']); ?></span>
+                            <i class="las la-plus"></i>
+                        </summary>
+                        <div class="mkb-faq-answer"><?php echo htmlspecialchars($hf['a']); ?></div>
+                    </details>
+                <?php endforeach; ?>
+            </div>
         </div>
     </div>
 </section>

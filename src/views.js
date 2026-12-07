@@ -134,12 +134,78 @@ function renderProductCard(product, store) {
   </div>`;
 }
 
-function renderLayout({ title, store, cartCount, cartSubtotal, currentPath = '/', currentCat = '', content }) {
+function safeJsonLd(obj) {
+  return JSON.stringify(obj).replace(/</g, '\\u003c');
+}
+
+function renderLayout({ title, metaTitle, description, keywords, robots = 'index, follow, max-image-preview:large, max-snippet:-1', ogType = 'website', ogImage = '/uploads/banners/mkb-ai-hero.jpg', canonicalUrl, origin = 'https://stylestudiobymkb.com', schemas = [], store, cartCount, cartSubtotal, currentPath = '/', currentCat = '', content }) {
   const s = store.settings;
   const siteName = s.site_name || 'StyleStudioByMKB';
-  const categories = getCategoriesWithCounts(store);
+  const siteEmail = s.email || 'moomanakhanbaloch@stylestudiobymkb.com';
   const waNum = s.whatsapp_1 || '+92 325 4724620';
   const primaryWa = normalizeWaPhone(waNum);
+  const categories = getCategoriesWithCounts(store);
+
+  const fullTitle = metaTitle || (title ? `${title} | ${siteName}` : `${siteName} — Luxury Pakistani Pret, Formals, Bridal Couture & Custom Tailoring`);
+  const fullDesc = description || 'Shop StyleStudioByMKB (Shop MKB) by Moomana Khan Baloch for luxury Pakistani Ready-to-Ship Pret, Made-to-Order Formals, Bridal Couture, Kaftans, Sarees & Replicas with custom stitching and worldwide shipping.';
+  const fullKeys = keywords || 'StyleStudioByMKB, Shop MKB, Pakistani luxury pret, Pakistani formals made to order, Pakistani bridal couture, bespoke tailoring Pakistan, custom stitched dresses, Pakistani kaftans, Pakistani sarees, worldwide shipping Pakistani clothes';
+  const fullCanonical = canonicalUrl || `${origin}${currentPath}`;
+  const fullOgImage = ogImage && ogImage.startsWith('http') ? ogImage : `${origin}/${String(ogImage || 'uploads/banners/mkb-ai-hero.jpg').replace(/^\/+/, '')}`;
+
+  const globalSchema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${origin}/#organization`,
+        name: siteName,
+        alternateName: 'Shop MKB',
+        url: `${origin}/`,
+        logo: `${origin}/assets/images/logo-original.jpg`,
+        email: siteEmail,
+        telephone: waNum,
+        founder: { '@type': 'Person', name: 'Moomana Khan Baloch', jobTitle: 'Founder & Creative Director' },
+        contactPoint: {
+          '@type': 'ContactPoint',
+          telephone: waNum,
+          email: siteEmail,
+          contactType: 'customer service',
+          areaServed: 'Worldwide',
+          availableLanguage: ['English', 'Urdu']
+        }
+      },
+      {
+        '@type': 'ClothingStore',
+        '@id': `${origin}/#store`,
+        name: siteName,
+        image: `${origin}/uploads/banners/mkb-ai-hero.jpg`,
+        url: `${origin}/`,
+        telephone: waNum,
+        email: siteEmail,
+        priceRange: 'PKR',
+        address: { '@type': 'PostalAddress', addressLocality: 'Lahore', addressRegion: 'Punjab', addressCountry: 'PK' },
+        areaServed: 'Worldwide',
+        parentOrganization: { '@id': `${origin}/#organization` }
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${origin}/#website`,
+        url: `${origin}/`,
+        name: siteName,
+        description: 'Luxury Pakistani Pret, Made-to-Order Formals, Bridal Couture, Kaftans, Sarees & Bespoke Tailoring with Worldwide Shipping.',
+        publisher: { '@id': `${origin}/#organization` },
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${origin}/shop?q={search_term_string}`,
+          'query-input': 'required name=search_term_string'
+        }
+      }
+    ]
+  };
+
+  const schemaScripts = [globalSchema, ...(Array.isArray(schemas) ? schemas : [])]
+    .map(sc => `  <script type="application/ld+json">${safeJsonLd(sc)}</script>`)
+    .join('\n');
 
   const catNavLinks = categories.map(c =>
     `<a href="/shop?category=${encodeURIComponent(c.slug)}" class="mkb-cat-nav-link ${currentCat === c.slug ? 'active' : ''}">${esc(c.name)}</a>`
@@ -158,13 +224,30 @@ function renderLayout({ title, store, cartCount, cartSubtotal, currentPath = '/'
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title ? `${esc(title)} | ${esc(siteName)}` : `${esc(siteName)} — Bespoke Couture, Pret & Made to Order`}</title>
+  <title>${esc(fullTitle)}</title>
+  <meta name="description" content="${esc(fullDesc)}">
+  <meta name="keywords" content="${esc(fullKeys)}">
+  <meta name="author" content="Moomana Khan Baloch — StyleStudioByMKB">
+  <meta name="robots" content="${esc(robots)}">
+  <link rel="canonical" href="${esc(fullCanonical)}">
+  <meta property="og:site_name" content="${esc(siteName)}">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:type" content="${esc(ogType)}">
+  <meta property="og:title" content="${esc(fullTitle)}">
+  <meta property="og:description" content="${esc(fullDesc)}">
+  <meta property="og:url" content="${esc(fullCanonical)}">
+  <meta property="og:image" content="${esc(fullOgImage)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${esc(fullTitle)}">
+  <meta name="twitter:description" content="${esc(fullDesc)}">
+  <meta name="twitter:image" content="${esc(fullOgImage)}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
   <link rel="icon" href="/assets/images/logo-original.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/assets/css/style.css?v=5.0">
+  <link rel="stylesheet" href="/assets/css/style.css?v=5.1">
+${schemaScripts}
   <script>
     window.MKB_CONFIG = {
       baseUrl: "",

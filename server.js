@@ -100,25 +100,24 @@ app.get(['/', '/index.php'], (req, res) => {
   const s = store.settings;
 
   const content = `
-<section class="aoud-hero-section">
-  <div class="aoud-hero-grid">
-    <div class="aoud-hero-left">
-      <span class="aoud-hero-eyebrow">STYLESTUDIOBYMKB &bull; SHOP MKB</span>
-      <h1 class="aoud-hero-heading">${esc(s.hero_title)}</h1>
-      <p class="aoud-hero-subtext">${esc(s.hero_subtitle)}</p>
-      <div class="aoud-hero-btns">
-        <a href="/shop" class="aoud-btn aoud-btn-black">SHOP ALL COLLECTIONS</a>
-        <a href="/custom-order" class="aoud-btn aoud-btn-outline"><i class="las la-cut"></i> CUSTOMIZE ORDER</a>
+<section class="mkb-editorial-hero">
+  <div class="mkb-hero-stage">
+    <img src="/uploads/banners/mkb-ai-hero.jpg" alt="StyleStudioByMKB Luxury Couture Collection" class="mkb-hero-bg-img">
+    <div class="mkb-hero-scrim"></div>
+    <div class="mkb-hero-content">
+      <span class="mkb-hero-pill">STYLESTUDIOBYMKB &bull; NEW SEASON COUTURE</span>
+      <h1 class="mkb-hero-title">${esc(s.hero_title)}</h1>
+      <p class="mkb-hero-desc">Ready-to-Ship Pret, Made-to-Order Formals, Bridal Couture, Kaftans &amp; Sarees — stitched to your exact fit.</p>
+      <div class="mkb-hero-cta-row">
+        <a href="/shop" class="aoud-btn aoud-btn-white">Shop Collections &rarr;</a>
+        <a href="/custom-order" class="aoud-btn aoud-btn-outline-white"><i class="las la-cut"></i> Customize Outfit</a>
       </div>
-    </div>
-    <div class="aoud-hero-right">
-      <a href="/shop?category=new-arrivals" class="aoud-hero-banner-link">
-        <img src="${esc(asset(s.hero_banner))}" alt="${esc(s.hero_title)}" class="aoud-hero-img">
-        <div class="aoud-hero-overlay">
-          <h2 class="aoud-hero-overlay-title">${esc(s.hero_title)}</h2>
-          <span class="aoud-hero-view-btn">EXPLORE NEW ARRIVALS</span>
-        </div>
-      </a>
+      <div class="mkb-hero-quick-bar">
+        <a href="/shop?category=ready-to-ship-pret">Ready to Ship (Pret)</a><span>&bull;</span>
+        <a href="/shop?category=formals-made-to-order">Formals</a><span>&bull;</span>
+        <a href="/shop?category=bridal-couture-made-to-order">Bridal Couture</a><span>&bull;</span>
+        <button type="button" class="js-open-size-chart">Official Size Chart</button>
+      </div>
     </div>
   </div>
 </section>

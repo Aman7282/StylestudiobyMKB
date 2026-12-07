@@ -76,11 +76,10 @@ function renderAdminLogin(error = '') {
     <p class="login-sub">Sign in to manage products, FAQs, categories, orders &amp; custom requests.</p>
     ${error ? `<div class="admin-alert error">${esc(error)}</div>` : ''}
     <form method="POST" action="/admin/login">
-      <div class="admin-form-group"><label>Username</label><input type="text" name="username" required value="admin"></div>
-      <div class="admin-form-group"><label>Password</label><input type="password" name="password" required placeholder="••••••••"></div>
+      <div class="admin-form-group"><label>Username</label><input type="text" name="username" required placeholder="Enter username" autocomplete="username"></div>
+      <div class="admin-form-group"><label>Password</label><input type="password" name="password" required placeholder="Enter password" autocomplete="current-password"></div>
       <button type="submit" class="admin-btn admin-btn-primary admin-btn-full">Sign In</button>
     </form>
-    <div class="login-Demo-credentials">Default Login: <strong>admin</strong> / <strong>admin123</strong></div>
     <a href="/" class="back-to-store-link">&larr; Return to StyleStudioByMKB Storefront</a>
   </div>
 </body>

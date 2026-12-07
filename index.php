@@ -17,25 +17,27 @@ $storyImage = assetUrl(getSetting('story_image', 'uploads/banners/spring-story.j
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<section class="aoud-hero-section">
-    <div class="aoud-hero-grid">
-        <div class="aoud-hero-left">
-            <span class="aoud-hero-eyebrow">STYLESTUDIOBYMKB &bull; SHOP MKB</span>
-            <h1 class="aoud-hero-heading"><?php echo htmlspecialchars($heroTitle); ?></h1>
-            <p class="aoud-hero-subtext"><?php echo htmlspecialchars($heroSubtitle); ?></p>
-            <div class="aoud-hero-btns">
-                <a href="<?php echo assetUrl('shop.php'); ?>" class="aoud-btn aoud-btn-black">SHOP ALL COLLECTIONS</a>
-                <a href="<?php echo assetUrl('custom-order.php'); ?>" class="aoud-btn aoud-btn-outline"><i class="las la-cut"></i> CUSTOMIZE ORDER</a>
+<section class="mkb-editorial-hero">
+    <div class="mkb-hero-stage">
+        <img src="<?php echo assetUrl('uploads/banners/mkb-ai-hero.jpg'); ?>" alt="StyleStudioByMKB Luxury Couture Collection" class="mkb-hero-bg-img">
+        <div class="mkb-hero-scrim"></div>
+        <div class="mkb-hero-content">
+            <span class="mkb-hero-pill">STYLESTUDIOBYMKB &bull; NEW SEASON COUTURE</span>
+            <h1 class="mkb-hero-title"><?php echo htmlspecialchars($heroTitle); ?></h1>
+            <p class="mkb-hero-desc">Ready-to-Ship Pret, Made-to-Order Formals, Bridal Couture, Kaftans &amp; Sarees — stitched to your exact fit.</p>
+            <div class="mkb-hero-cta-row">
+                <a href="<?php echo assetUrl('shop.php'); ?>" class="aoud-btn aoud-btn-white">Shop Collections &rarr;</a>
+                <a href="<?php echo assetUrl('custom-order.php'); ?>" class="aoud-btn aoud-btn-outline-white"><i class="las la-cut"></i> Customize Outfit</a>
             </div>
-        </div>
-        <div class="aoud-hero-right">
-            <a href="<?php echo assetUrl('shop.php?category=new-arrivals'); ?>" class="aoud-hero-banner-link">
-                <img src="<?php echo htmlspecialchars($heroBanner); ?>" alt="<?php echo htmlspecialchars($heroTitle); ?>" class="aoud-hero-img">
-                <div class="aoud-hero-overlay">
-                    <h2 class="aoud-hero-overlay-title"><?php echo htmlspecialchars($heroTitle); ?></h2>
-                    <span class="aoud-hero-view-btn">EXPLORE NEW ARRIVALS</span>
-                </div>
-            </a>
+            <div class="mkb-hero-quick-bar">
+                <a href="<?php echo assetUrl('shop.php?category=ready-to-ship-pret'); ?>">Ready to Ship (Pret)</a>
+                <span>&bull;</span>
+                <a href="<?php echo assetUrl('shop.php?category=formals-made-to-order'); ?>">Formals</a>
+                <span>&bull;</span>
+                <a href="<?php echo assetUrl('shop.php?category=bridal-couture-made-to-order'); ?>">Bridal Couture</a>
+                <span>&bull;</span>
+                <button type="button" class="js-open-size-chart">Official Size Chart</button>
+            </div>
         </div>
     </div>
 </section>

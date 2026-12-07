@@ -4876,3 +4876,188 @@ body {
         padding-bottom: 92px;
     }
 }
+
+
+/* ==========================================================================
+   v4.3 — Simplified, Luxury Full-Width Editorial AI Hero Section
+   ========================================================================== */
+
+.mkb-editorial-hero {
+    background: linear-gradient(180deg, #fff5f8 0%, #ffffff 100%);
+    padding: 18px 20px 10px;
+}
+
+.mkb-hero-stage {
+    position: relative;
+    max-width: 1440px;
+    margin: 0 auto;
+    border-radius: 22px;
+    overflow: hidden;
+    min-height: 540px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    border: 2px solid var(--mkb-gold);
+    box-shadow: 0 22px 50px rgba(107, 15, 59, 0.16);
+    background: #3d0822;
+}
+
+.mkb-hero-bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    transition: transform 8s ease;
+}
+
+.mkb-hero-stage:hover .mkb-hero-bg-img {
+    transform: scale(1.03);
+}
+
+.mkb-hero-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        to top,
+        rgba(64, 7, 34, 0.88) 0%,
+        rgba(82, 9, 43, 0.46) 36%,
+        rgba(82, 9, 43, 0.05) 70%,
+        rgba(0, 0, 0, 0) 100%
+    );
+}
+
+.mkb-hero-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 36px 28px 34px;
+    max-width: 780px;
+    color: #ffffff;
+}
+
+.mkb-hero-pill {
+    display: inline-block;
+    font-family: var(--aoud-font-title);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.2px;
+    color: #fde68a;
+    background: rgba(64, 7, 34, 0.65);
+    border: 1px solid rgba(234, 185, 73, 0.6);
+    backdrop-filter: blur(6px);
+    padding: 6px 16px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+}
+
+.mkb-hero-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(28px, 3.8vw, 48px);
+    font-weight: 600;
+    line-height: 1.15;
+    color: #ffffff;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    margin-bottom: 10px;
+}
+
+.mkb-hero-desc {
+    font-size: 15px;
+    color: rgba(255, 250, 252, 0.92);
+    max-width: 600px;
+    margin: 0 auto 22px;
+}
+
+.mkb-hero-cta-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.mkb-hero-quick-bar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.85);
+    background: rgba(64, 7, 34, 0.55);
+    backdrop-filter: blur(6px);
+    padding: 7px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.mkb-hero-quick-bar a,
+.mkb-hero-quick-bar button {
+    color: #fde68a;
+    font-weight: 600;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 12.5px;
+    padding: 0;
+}
+
+.mkb-hero-quick-bar a:hover,
+.mkb-hero-quick-bar button:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .mkb-editorial-hero {
+        padding: 10px 12px 6px;
+    }
+
+    .mkb-hero-stage {
+        min-height: auto;
+        flex-direction: column;
+        border-radius: 18px;
+        background: linear-gradient(180deg, #52092b 0%, #831843 100%);
+    }
+
+    .mkb-hero-bg-img {
+        position: relative;
+        height: 235px;
+        object-position: center 15%;
+    }
+
+    .mkb-hero-scrim {
+        display: none;
+    }
+
+    .mkb-hero-content {
+        padding: 20px 16px 22px;
+        width: 100%;
+    }
+
+    .mkb-hero-title {
+        font-size: 25px;
+    }
+
+    .mkb-hero-desc {
+        font-size: 13.5px;
+        margin-bottom: 16px;
+    }
+
+    .mkb-hero-cta-row {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .mkb-hero-cta-row .aoud-btn {
+        width: 100%;
+    }
+
+    .mkb-hero-quick-bar {
+        font-size: 11.5px;
+        padding: 8px 12px;
+        border-radius: 12px;
+    }
+}

@@ -29,7 +29,8 @@ app.use(cookieParser(COOKIE_SECRET));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// File upload config
+// File upload config (Multer 2.x hardened)
+const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
 function createUploader(subFolder) {
   const dir = path.join(__dirname, 'uploads', subFolder);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -37,15 +38,21 @@ function createUploader(subFolder) {
     storage: multer.diskStorage({
       destination: (_req, _file, cb) => cb(null, dir),
       filename: (_req, file, cb) => {
-        const ext = path.extname(file.originalname || '.jpg').toLowerCase() || '.jpg';
+        const rawExt = path.extname(file.originalname || '.jpg').toLowerCase();
+        const ext = ALLOWED_IMAGE_EXTS.has(rawExt) ? rawExt : '.jpg';
         cb(null, 'mkb_' + crypto.randomBytes(8).toString('hex') + ext);
       }
     }),
-    limits: { fileSize: 10 * 1024 * 1024 }
+    fileFilter: (_req, file, cb) => {
+      const ok = file.mimetype && file.mimetype.startsWith('image/');
+      cb(null, Boolean(ok));
+    },
+    limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 50, fieldSize: 256 * 1024 }
   });
 }
 const productUpload = createUploader('products');
 const customUpload = createUploader('custom-orders');
+const cartFormParser = multer({ limits: { files: 0, fields: 25, fieldSize: 64 * 1024 } });
 
 // In-memory cart keyed by signed session cookie
 const carts = new Map();
@@ -750,7 +757,7 @@ function buildCartJson(cart, store, msg = '') {
   };
 }
 
-app.all(['/api/cart', '/api/cart.php'], multer().none(), (req, res) => {
+app.all(['/api/cart', '/api/cart.php'], cartFormParser.none(), (req, res) => {
   const store = loadStore();
   const cart = getCart(req, res);
   const action = req.body.action || req.query.action || 'get';
@@ -955,6 +962,13 @@ app.post('/admin/settings/delete-category/:id', requireAdmin, (req, res) => {
   store.categories = store.categories.filter(c => c.id !== Number(req.params.id));
   saveStore();
   res.redirect('/admin/settings?msg=' + encodeURIComponent('Category deleted.'));
+});
+
+app.use((err, _req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    return res.status(400).send('Upload error: ' + err.message);
+  }
+  return next(err);
 });
 
 app.listen(PORT, () => {

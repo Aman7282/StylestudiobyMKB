@@ -209,7 +209,7 @@ function initSchema(PDO $pdo, string $driver): void {
 function seedInitialData(PDO $pdo): void {
     if ((int)$pdo->query("SELECT COUNT(*) FROM admins")->fetchColumn() === 0) {
         $stmt = $pdo->prepare("INSERT INTO admins (username, email, password_hash, full_name) VALUES (?, ?, ?, ?)");
-        $stmt->execute(['admin', 'care@stylestudiobymkb.com', password_hash('admin123', PASSWORD_DEFAULT), 'StyleStudioByMKB Admin']);
+        $stmt->execute(['admin', 'moomanakhanbaloch@stylestudiobymkb.com', password_hash('admin123', PASSWORD_DEFAULT), 'StyleStudioByMKB Admin']);
     }
 
     if ((int)$pdo->query("SELECT COUNT(*) FROM settings")->fetchColumn() === 0) {
@@ -217,7 +217,7 @@ function seedInitialData(PDO $pdo): void {
             'site_name' => 'StyleStudioByMKB',
             'site_tagline' => 'Bespoke Couture. Effortless Pret. Tailored To Perfection.',
             'currency_symbol' => '₨',
-            'email' => 'care@stylestudiobymkb.com',
+            'email' => 'moomanakhanbaloch@stylestudiobymkb.com',
             'phone' => '+92 325 4724620',
             'whatsapp_1' => '+92 325 4724620',
             'whatsapp_1_label' => 'StyleStudioByMKB Official WhatsApp Concierge',

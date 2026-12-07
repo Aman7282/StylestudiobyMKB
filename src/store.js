@@ -27,13 +27,13 @@ function createInitialData() {
   const now = new Date().toISOString();
   return {
     admins: [
-      { id: 1, username: 'admin', email: 'care@stylestudiobymkb.com', full_name: 'StyleStudioByMKB Admin', password_hash: hashPassword('admin123') }
+      { id: 1, username: 'admin', email: 'moomanakhanbaloch@stylestudiobymkb.com', full_name: 'StyleStudioByMKB Admin', password_hash: hashPassword('admin123') }
     ],
     settings: {
       site_name: 'StyleStudioByMKB',
       site_tagline: 'Bespoke Couture. Effortless Pret. Tailored To Perfection.',
       currency_symbol: '₨',
-      email: 'care@stylestudiobymkb.com',
+      email: 'moomanakhanbaloch@stylestudiobymkb.com',
       phone: '+92 325 4724620',
       whatsapp_1: '+92 325 4724620',
       whatsapp_1_label: 'StyleStudioByMKB Official WhatsApp Concierge',

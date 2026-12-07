@@ -1,6 +1,6 @@
 <?php
 $address = getSetting('address', 'StyleStudioByMKB Atelier, Lahore, Pakistan');
-$email = getSetting('email', 'care@stylestudiobymkb.com');
+$email = getSetting('email', 'moomanakhanbaloch@stylestudiobymkb.com');
 $phone = getSetting('phone', '+92 325 4724620');
 $waList = getBoutiqueWhatsAppContacts();
 $primaryWa = $waList[0]['intl'] ?? '923254724620';

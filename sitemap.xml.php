@@ -8,7 +8,8 @@ $base = $scheme . '://' . $host . (BASE_URL ? rtrim(BASE_URL, '/') : '');
 $today = date('Y-m-d');
 
 $categories = getCategories();
-$products = getProducts([]);
+$pdo = getDB();
+$products = $pdo->query("SELECT slug, title, main_image FROM products WHERE status = 'active' ORDER BY id ASC")->fetchAll();
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 ?>

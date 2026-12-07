@@ -1,0 +1,369 @@
+const { esc, asset } = require('./views');
+const { formatPrice, getEffectivePrice, getCategoriesWithCounts, normalizeWaPhone } = require('./store');
+
+function renderAdminLayout({ title, active, store, flash, content }) {
+  const pendingOrders = store.orders.filter(o => o.order_status === 'Pending' || o.order_status === 'Processing').length;
+  const pendingCustom = store.custom_orders.filter(c => c.status === 'Pending Review' || c.status === 'Quoted').length;
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${esc(title)} — StyleStudioByMKB Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
+  <link rel="icon" href="/assets/images/logo-original.jpg" type="image/jpeg">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=2.2">
+</head>
+<body class="admin-body">
+<div class="admin-layout">
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="admin-sidebar-brand">
+      <a href="/admin" class="admin-brand-logo-link">
+        <img src="/assets/images/logo-white.png" alt="Style Studio by MKB" class="admin-sidebar-logo">
+        <span class="admin-sidebar-subtag">STORE ADMIN PANEL</span>
+      </a>
+      <button type="button" class="admin-sidebar-close" onclick="document.getElementById('adminSidebar').classList.remove('open')"><i class="las la-times"></i></button>
+    </div>
+    <nav class="admin-sidebar-nav">
+      <a href="/admin" class="admin-nav-link ${active === 'dashboard' ? 'active' : ''}"><i class="las la-chart-pie"></i><span>Dashboard</span></a>
+      <a href="/admin/products" class="admin-nav-link ${active === 'products' ? 'active' : ''}"><i class="las la-tshirt"></i><span>Products &amp; Catalog</span></a>
+      <a href="/admin/orders" class="admin-nav-link ${active === 'orders' ? 'active' : ''}"><i class="las la-shopping-bag"></i><span>Orders</span>${pendingOrders ? `<span class="admin-nav-badge">${pendingOrders}</span>` : ''}</a>
+      <a href="/admin/custom-orders" class="admin-nav-link ${active === 'custom' ? 'active' : ''}"><i class="las la-cut"></i><span>Custom Orders</span>${pendingCustom ? `<span class="admin-nav-badge">${pendingCustom}</span>` : ''}</a>
+      <a href="/admin/settings" class="admin-nav-link ${active === 'settings' ? 'active' : ''}"><i class="las la-cog"></i><span>Categories &amp; Settings</span></a>
+      <div class="admin-nav-divider"></div>
+      <a href="/" target="_blank" class="admin-nav-link"><i class="las la-external-link-alt"></i><span>View Live Storefront</span></a>
+      <a href="/admin/logout" class="admin-nav-link logout-link"><i class="las la-sign-out-alt"></i><span>Logout</span></a>
+    </nav>
+  </aside>
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <div class="topbar-left">
+        <button type="button" class="admin-menu-toggle" onclick="document.getElementById('adminSidebar').classList.toggle('open')"><i class="las la-bars"></i></button>
+        <h1 class="topbar-title">${esc(title)}</h1>
+      </div>
+      <div class="topbar-right">
+        <a href="/admin/products?action=new" class="admin-btn admin-btn-primary admin-btn-sm"><i class="las la-plus"></i> Add Product</a>
+        <a href="/" target="_blank" class="admin-btn admin-btn-outline admin-btn-sm"><i class="las la-store"></i> Storefront</a>
+      </div>
+    </header>
+    <main class="admin-content">
+      ${flash ? `<div class="admin-alert success">${esc(flash)}</div>` : ''}
+      ${content}
+    </main>
+  </div>
+</div>
+</body>
+</html>`;
+}
+
+function renderAdminLogin(error = '') {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — StyleStudioByMKB</title>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="/assets/images/logo-original.jpg" type="image/jpeg">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=2.2">
+</head>
+<body class="admin-login-body">
+  <div class="admin-login-card">
+    <div class="login-brand"><img src="/assets/images/logo.png" alt="Style Studio by MKB" class="admin-login-logo"></div>
+    <h2>Store Admin Panel</h2>
+    <p class="login-sub">Sign in to manage products, FAQs, categories, orders &amp; custom requests.</p>
+    ${error ? `<div class="admin-alert error">${esc(error)}</div>` : ''}
+    <form method="POST" action="/admin/login">
+      <div class="admin-form-group"><label>Username</label><input type="text" name="username" required value="admin"></div>
+      <div class="admin-form-group"><label>Password</label><input type="password" name="password" required placeholder="••••••••"></div>
+      <button type="submit" class="admin-btn admin-btn-primary admin-btn-full">Sign In</button>
+    </form>
+    <div class="login-Demo-credentials">Default Login: <strong>admin</strong> / <strong>admin123</strong></div>
+    <a href="/" class="back-to-store-link">&larr; Return to StyleStudioByMKB Storefront</a>
+  </div>
+</body>
+</html>`;
+}
+
+function renderDashboard(store) {
+  const rev = store.orders.filter(o => o.order_status !== 'Cancelled').reduce((a, o) => a + Number(o.total_amount || 0), 0);
+  const recentOrders = [...store.orders].sort((a, b) => b.id - a.id).slice(0, 6);
+  const recentCustom = [...store.custom_orders].sort((a, b) => b.id - a.id).slice(0, 5);
+  return `
+<div class="admin-stats-grid">
+  <div class="admin-stat-card"><div class="stat-icon revenue"><i class="las la-wallet"></i></div><div class="stat-info"><span>Total Revenue</span><h3>${formatPrice(rev, store)}</h3></div></div>
+  <div class="admin-stat-card"><div class="stat-icon orders"><i class="las la-shopping-bag"></i></div><div class="stat-info"><span>Store Orders</span><h3>${store.orders.length}</h3></div></div>
+  <div class="admin-stat-card"><div class="stat-icon pending"><i class="las la-cut"></i></div><div class="stat-info"><span>Custom Orders</span><h3>${store.custom_orders.length}</h3></div></div>
+  <div class="admin-stat-card"><div class="stat-icon products"><i class="las la-tshirt"></i></div><div class="stat-info"><span>Catalog Products</span><h3>${store.products.length}</h3></div></div>
+</div>
+<div class="admin-dashboard-grid">
+  <div class="admin-card">
+    <div class="admin-card-header"><h2>Recent Store Orders</h2><a href="/admin/orders" class="admin-link-btn">Manage All &rarr;</a></div>
+    <div class="admin-table-responsive"><table class="admin-table">
+      <thead><tr><th>Order #</th><th>Customer</th><th>City</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>${recentOrders.map(o => `<tr>
+        <td><strong>${esc(o.order_number)}</strong></td>
+        <td><div>${esc(o.customer_name)}</div><small class="text-muted">${esc(o.customer_phone)}</small></td>
+        <td>${esc(o.customer_city)}</td>
+        <td><strong>${formatPrice(o.total_amount, store)}</strong></td>
+        <td><span class="status-badge status-${esc(o.order_status).toLowerCase()}">${esc(o.order_status)}</span></td>
+        <td><a href="/admin/orders?view=${o.id}" class="admin-btn admin-btn-sm admin-btn-outline">Manage</a></td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </div>
+  <div class="admin-card">
+    <div class="admin-card-header"><h2>Recent Custom Requests</h2><a href="/admin/custom-orders" class="admin-link-btn">View All &rarr;</a></div>
+    <div class="admin-mini-products">${recentCustom.map(co => `<div class="admin-mini-prod-item">
+      ${co.reference_image ? `<img src="${esc(asset(co.reference_image))}" alt="">` : ''}
+      <div class="mini-prod-meta"><h4>${esc(co.reference_number)} &mdash; ${esc(co.customer_name)}</h4><span>${esc(co.category_name)} &bull; ${esc(co.status)}</span></div>
+      <a href="/admin/custom-orders?view=${co.id}" class="admin-btn admin-btn-sm admin-btn-outline">Open</a>
+    </div>`).join('')}</div>
+  </div>
+</div>`;
+}
+
+function renderProductsAdmin(store, editProd, showForm) {
+  const categories = getCategoriesWithCounts(store);
+  const products = [...store.products].sort((a, b) => b.id - a.id);
+  const editFaqs = (editProd && Array.isArray(editProd.faqs) && editProd.faqs.length) ? editProd.faqs : [{ question: '', answer: '' }];
+
+  let formHtml = '';
+  if (showForm) {
+    formHtml = `
+<div class="admin-card mb-25">
+  <div class="admin-card-header"><h2>${editProd ? 'Edit Product &amp; FAQs' : 'Add New Product'}</h2><a href="/admin/products" class="admin-btn admin-btn-outline admin-btn-sm">&larr; Back to List</a></div>
+  <form method="POST" action="/admin/products/save" enctype="multipart/form-data">
+    <input type="hidden" name="id" value="${editProd ? editProd.id : 0}">
+    <input type="hidden" name="existing_main_image" value="${esc(editProd ? editProd.main_image : 'uploads/products/mkb-magenta-gharara.jpg')}">
+    <div class="admin-form-grid-2">
+      <div>
+        <div class="admin-form-group"><label>Product Title *</label><input type="text" name="title" required value="${esc(editProd ? editProd.title : '')}" placeholder="e.g. Royal Rose Tissue Formal"></div>
+        <div class="admin-form-row-2">
+          <div class="admin-form-group"><label>Category *</label><select name="category_id" required>${categories.map(c => `<option value="${c.id}" ${editProd && editProd.category_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+          <div class="admin-form-group"><label>SKU</label><input type="text" name="sku" value="${esc(editProd ? editProd.sku : '')}" placeholder="e.g. MKB-FM-210"></div>
+        </div>
+        <div class="admin-form-row-3">
+          <div class="admin-form-group"><label>Price (PKR) *</label><input type="number" step="0.01" name="price" required value="${editProd ? editProd.price : ''}"></div>
+          <div class="admin-form-group"><label>Sale Price</label><input type="number" step="0.01" name="sale_price" value="${editProd && editProd.sale_price ? editProd.sale_price : ''}"></div>
+          <div class="admin-form-group"><label>Stock</label><input type="number" name="stock" value="${editProd ? editProd.stock : 15}"></div>
+        </div>
+        <div class="admin-form-row-2">
+          <div class="admin-form-group"><label>Sizes</label><input type="text" name="sizes" value="${esc(editProd ? editProd.sizes : 'Small,Medium,Large,XL,XXL')}"></div>
+          <div class="admin-form-group"><label>Color</label><input type="text" name="color" value="${esc(editProd ? editProd.color : '')}"></div>
+        </div>
+        <div class="admin-form-group"><label>Fabric</label><input type="text" name="fabric" value="${esc(editProd ? editProd.fabric : 'Pure Organza & Raw Silk')}"></div>
+        <div class="admin-form-group"><label>Short Description</label><textarea name="short_description" rows="2">${esc(editProd ? editProd.short_description : '')}</textarea></div>
+        <div class="admin-form-group"><label>Full Description</label><textarea name="description" rows="3">${esc(editProd ? editProd.description : '')}</textarea></div>
+        <div class="admin-flags-box mt-20">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <div><span class="flags-heading" style="margin-bottom:2px;"><i class="las la-question-circle"></i> Product FAQ Section (Optional)</span><small class="text-muted">Add custom questions &amp; answers for this product.</small></div>
+            <div style="display:flex;gap:6px;"><button type="button" class="admin-btn admin-btn-outline admin-btn-sm" id="loadDefaultFaqsBtn">Pre-fill Starter FAQs</button><button type="button" class="admin-btn admin-btn-primary admin-btn-sm" id="addFaqRowBtn">+ Add FAQ</button></div>
+          </div>
+          <div id="faqBuilderList" style="display:flex;flex-direction:column;gap:12px;">
+            ${editFaqs.map(fq => `<div class="admin-faq-row" style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong style="font-size:12px;color:#475569;">FAQ Item</strong><button type="button" class="admin-btn admin-btn-danger admin-btn-sm js-remove-faq" style="padding:3px 8px;font-size:11px;">Remove</button></div>
+              <div class="admin-form-group" style="margin-bottom:8px;"><input type="text" name="faq_q" placeholder="Question..." value="${esc(fq.question)}"></div>
+              <div class="admin-form-group" style="margin-bottom:0;"><textarea name="faq_a" rows="2" placeholder="Answer...">${esc(fq.answer)}</textarea></div>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="admin-upload-box mb-25">
+          <span class="upload-box-label">Product Photo</span>
+          ${editProd && editProd.main_image ? `<div class="image-preview-area"><img src="${esc(asset(editProd.main_image))}" alt=""></div>` : ''}
+          <input type="file" name="main_image" accept="image/*">
+        </div>
+        <div class="admin-flags-box mb-25">
+          <span class="flags-heading">Display &amp; Tailoring Options</span>
+          <label class="admin-checkbox"><input type="checkbox" name="is_best_seller" value="1" ${editProd && editProd.is_best_seller ? 'checked' : ''}> Best Seller</label>
+          <label class="admin-checkbox"><input type="checkbox" name="is_new_arrival" value="1" ${!editProd || editProd.is_new_arrival ? 'checked' : ''}> New Arrival</label>
+          <label class="admin-checkbox"><input type="checkbox" name="is_made_to_order" value="1" ${editProd && editProd.is_made_to_order ? 'checked' : ''}> Made to Order</label>
+          <label class="admin-checkbox"><input type="checkbox" name="allow_custom_size" value="1" ${!editProd || editProd.allow_custom_size ? 'checked' : ''}> Allow Custom Size</label>
+          <label class="admin-checkbox"><input type="checkbox" name="is_sale" value="1" ${editProd && editProd.is_sale ? 'checked' : ''}> On Sale</label>
+        </div>
+        <button type="submit" class="admin-btn admin-btn-primary admin-btn-full">Save Product</button>
+      </div>
+    </div>
+  </form>
+</div>
+<script>
+(function(){
+  const list=document.getElementById('faqBuilderList'),addBtn=document.getElementById('addFaqRowBtn'),starterBtn=document.getElementById('loadDefaultFaqsBtn');
+  if(!list)return;
+  function mkRow(q='',a=''){
+    const d=document.createElement('div');d.className='admin-faq-row';d.style.cssText='background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:12px;';
+    d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong style="font-size:12px;color:#475569;">FAQ Item</strong><button type="button" class="admin-btn admin-btn-danger admin-btn-sm js-remove-faq" style="padding:3px 8px;font-size:11px;">Remove</button></div><div class="admin-form-group" style="margin-bottom:8px;"><input type="text" name="faq_q" placeholder="Question..." value="'+q.replace(/"/g,'&quot;')+'"></div><div class="admin-form-group" style="margin-bottom:0;"><textarea name="faq_a" rows="2" placeholder="Answer...">'+a+'</textarea></div>';
+    d.querySelector('.js-remove-faq').addEventListener('click',()=>d.remove());return d;
+  }
+  list.querySelectorAll('.js-remove-faq').forEach(b=>b.addEventListener('click',()=>b.closest('.admin-faq-row').remove()));
+  if(addBtn)addBtn.addEventListener('click',()=>list.appendChild(mkRow()));
+  if(starterBtn)starterBtn.addEventListener('click',()=>{list.innerHTML='';[['What is the delivery timeline for this outfit?','Ready-to-ship pieces dispatch in 2–4 working days; made-to-order pieces take 10–14 working days across Pakistan.'],['Can I order this in custom measurements or another color?','Yes! Select Custom Size on this product page or WhatsApp us at +92 325 4724620.'],['How should I care for the fabric and embroidery?','We recommend professional dry cleaning only and storing in a breathable garment bag.']].forEach(([q,a])=>list.appendChild(mkRow(q,a)));});
+})();
+</script>`;
+  }
+
+  return `${formHtml}
+<div class="admin-card">
+  <div class="admin-card-header"><h2>All Products (${products.length})</h2><a href="/admin/products?action=new" class="admin-btn admin-btn-primary admin-btn-sm">+ Add New Product</a></div>
+  <div class="admin-table-responsive"><table class="admin-table">
+    <thead><tr><th>Photo</th><th>Product</th><th>Category</th><th>Price</th><th>FAQs</th><th>Stock</th><th>Actions</th></tr></thead>
+    <tbody>${products.map(p => {
+      const cat = store.categories.find(c => c.id === p.category_id);
+      const faqCnt = Array.isArray(p.faqs) ? p.faqs.length : 0;
+      return `<tr>
+        <td><img src="${esc(asset(p.main_image))}" alt="" class="admin-table-thumb"></td>
+        <td><strong>${esc(p.title)}</strong><small class="d-block text-muted">${esc(p.sku)}</small></td>
+        <td>${esc(cat ? cat.name : '—')}</td>
+        <td><strong>${formatPrice(getEffectivePrice(p), store)}</strong></td>
+        <td><span class="size-badge">${faqCnt > 0 ? faqCnt + ' Custom' : 'Default'}</span></td>
+        <td><span class="stock-pill ${p.stock > 3 ? 'ok' : 'low'}">${p.stock}</span></td>
+        <td><div class="table-action-btns"><a href="/admin/products?edit=${p.id}" class="admin-btn admin-btn-sm admin-btn-outline">Edit</a><form method="POST" action="/admin/products/delete/${p.id}" onsubmit="return confirm('Delete product?');"><button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button></form></div></td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>
+</div>`;
+}
+
+function renderOrdersAdmin(store, viewOrder) {
+  let detailHtml = '';
+  if (viewOrder) {
+    const waPhone = normalizeWaPhone(viewOrder.customer_phone);
+    detailHtml = `
+<div class="admin-card mb-25">
+  <div class="admin-card-header">
+    <div><img src="/assets/images/logo.png" alt="Style Studio by MKB" class="admin-invoice-logo"><h2>Order #${esc(viewOrder.order_number)}</h2></div>
+    <div class="header-actions-inline no-print"><button type="button" onclick="window.print()" class="admin-btn admin-btn-outline admin-btn-sm"><i class="las la-print"></i> Print Invoice</button><a href="/admin/orders" class="admin-btn admin-btn-outline admin-btn-sm">&larr; All Orders</a></div>
+  </div>
+  <div class="admin-order-detail-grid">
+    <div>
+      <div class="order-info-boxes mb-25">
+        <div class="order-info-box"><h4>Customer</h4><p><strong>${esc(viewOrder.customer_name)}</strong></p><p>${esc(viewOrder.customer_phone)}</p><a href="https://wa.me/${esc(waPhone)}" target="_blank" class="admin-wa-btn no-print"><i class="lab la-whatsapp"></i> WhatsApp Customer</a></div>
+        <div class="order-info-box"><h4>Shipping &amp; Payment</h4><p>${esc(viewOrder.customer_address)}, ${esc(viewOrder.customer_city)}</p><p class="mt-10"><strong>${esc(viewOrder.payment_method)}</strong> (${esc(viewOrder.payment_status)})</p></div>
+      </div>
+      <table class="admin-table">
+        <thead><tr><th>Product</th><th>Size / Custom</th><th>Qty</th><th>Total</th></tr></thead>
+        <tbody>${(viewOrder.items || []).map(it => `<tr><td><strong>${esc(it.product_title)}</strong></td><td><span class="size-badge">${esc(it.size)}</span>${it.custom_measurements ? `<div class="customer-note-callout">${esc(it.custom_measurements)}</div>` : ''}</td><td>${it.quantity}</td><td><strong>${formatPrice(it.line_total, store)}</strong></td></tr>`).join('')}</tbody>
+      </table>
+    </div>
+    <div class="order-status-Action-panel no-print">
+      <h3>Update Status</h3>
+      <form method="POST" action="/admin/orders/update/${viewOrder.id}">
+        <div class="admin-form-group"><label>Order Status</label><select name="order_status">${['Pending','Confirmed','Processing','Shipped','Delivered','Cancelled'].map(st => `<option value="${st}" ${viewOrder.order_status === st ? 'selected' : ''}>${st}</option>`).join('')}</select></div>
+        <div class="admin-form-group"><label>Payment Status</label><select name="payment_status">${['Unpaid','Paid','Advance Paid','Refunded'].map(ps => `<option value="${ps}" ${viewOrder.payment_status === ps ? 'selected' : ''}>${ps}</option>`).join('')}</select></div>
+        <div class="admin-form-group"><label>Admin Notes</label><textarea name="admin_notes" rows="3">${esc(viewOrder.admin_notes || '')}</textarea></div>
+        <button type="submit" class="admin-btn admin-btn-primary admin-btn-full">Save Changes</button>
+      </form>
+    </div>
+  </div>
+</div>`;
+  }
+  const orders = [...store.orders].sort((a, b) => b.id - a.id);
+  return `${detailHtml}
+<div class="admin-card">
+  <div class="admin-card-header"><h2>All Orders (${orders.length})</h2></div>
+  <div class="admin-table-responsive"><table class="admin-table">
+    <thead><tr><th>Order #</th><th>Customer</th><th>City</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>${orders.map(o => `<tr>
+      <td><strong>${esc(o.order_number)}</strong></td>
+      <td>${esc(o.customer_name)}<small class="d-block text-muted">${esc(o.customer_phone)}</small></td>
+      <td>${esc(o.customer_city)}</td>
+      <td><strong>${formatPrice(o.total_amount, store)}</strong></td>
+      <td><span class="status-badge status-${esc(o.order_status).toLowerCase()}">${esc(o.order_status)}</span></td>
+      <td><a href="/admin/orders?view=${o.id}" class="admin-btn admin-btn-sm admin-btn-primary">Manage</a></td>
+    </tr>`).join('')}</tbody>
+  </table></div>
+</div>`;
+}
+
+function renderCustomOrdersAdmin(store, viewCo) {
+  let detailHtml = '';
+  if (viewCo) {
+    const waPhone = normalizeWaPhone(viewCo.customer_phone);
+    detailHtml = `
+<div class="admin-card mb-25">
+  <div class="admin-card-header">
+    <div><img src="/assets/images/logo.png" alt="Style Studio by MKB" class="admin-invoice-logo"><h2>Custom Order #${esc(viewCo.reference_number)}</h2></div>
+    <div class="header-actions-inline no-print"><button type="button" onclick="window.print()" class="admin-btn admin-btn-outline admin-btn-sm"><i class="las la-print"></i> Print Tailoring Sheet</button><a href="/admin/custom-orders" class="admin-btn admin-btn-outline admin-btn-sm">&larr; All Custom Orders</a></div>
+  </div>
+  <div class="admin-order-detail-grid">
+    <div>
+      <div class="order-info-boxes mb-25">
+        <div class="order-info-box"><h4>Client</h4><p><strong>${esc(viewCo.customer_name)}</strong></p><p>${esc(viewCo.customer_phone)} &bull; ${esc(viewCo.customer_city)}</p><a href="https://wa.me/${esc(waPhone)}" target="_blank" class="admin-wa-btn no-print"><i class="lab la-whatsapp"></i> WhatsApp Quote</a></div>
+        <div class="order-info-box"><h4>Preferences</h4><p><strong>Category:</strong> ${esc(viewCo.category_name)}</p><p><strong>Fabric:</strong> ${esc(viewCo.fabric_preference || '—')}</p><p><strong>Color:</strong> ${esc(viewCo.color_preference || '—')}</p><p><strong>Event:</strong> ${esc(viewCo.event_date || '—')}</p></div>
+      </div>
+      <div class="order-info-boxes mb-25">
+        <div class="order-info-box"><h4>1. Shirt Measurements (Inches)</h4><p>Shoulder: <strong>${esc(viewCo.shoulder)}</strong> | Arm Hole: <strong>${esc(viewCo.arm_hole)}</strong> | Chest: <strong>${esc(viewCo.chest)}</strong> | Waist: <strong>${esc(viewCo.waist)}</strong> | Sleeves: <strong>${esc(viewCo.sleeves)}</strong> | Hip: <strong>${esc(viewCo.hip)}</strong> | Daman: <strong>${esc(viewCo.daman)}</strong> | Len: <strong>${esc(viewCo.shirt_length)}</strong></p></div>
+        <div class="order-info-box"><h4>2. Trouser Measurements (Inches)</h4><p>Belt: <strong>${esc(viewCo.belt_lastic)}</strong> | Fly: <strong>${esc(viewCo.fly)}</strong> | Thigh: <strong>${esc(viewCo.thigh)}</strong> | Bottom: <strong>${esc(viewCo.bottom)}</strong> | Len: <strong>${esc(viewCo.trouser_length)}</strong> | Lastic: <strong>${esc(viewCo.lastic_style)}</strong></p></div>
+      </div>
+      ${viewCo.customization_notes ? `<div class="customer-note-callout"><strong>Notes:</strong> ${esc(viewCo.customization_notes)}</div>` : ''}
+    </div>
+    <div class="order-status-Action-panel no-print">
+      <h3>Quote &amp; Status</h3>
+      <form method="POST" action="/admin/custom-orders/update/${viewCo.id}">
+        <div class="admin-form-group"><label>Status</label><select name="status">${['Pending Review','Quoted','In Stitching','Ready','Shipped','Delivered','Cancelled'].map(st => `<option value="${st}" ${viewCo.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select></div>
+        <div class="admin-form-group"><label>Quoted Price (PKR)</label><input type="number" step="0.01" name="quoted_price" value="${viewCo.quoted_price || ''}"></div>
+        <div class="admin-form-group"><label>Atelier Notes</label><textarea name="admin_notes" rows="3">${esc(viewCo.admin_notes || '')}</textarea></div>
+        <button type="submit" class="admin-btn admin-btn-primary admin-btn-full">Update Custom Order</button>
+      </form>
+    </div>
+  </div>
+</div>`;
+  }
+  const list = [...store.custom_orders].sort((a, b) => b.id - a.id);
+  return `${detailHtml}
+<div class="admin-card">
+  <div class="admin-card-header"><h2>Custom Order Requests (${list.length})</h2></div>
+  <div class="admin-table-responsive"><table class="admin-table">
+    <thead><tr><th>Ref #</th><th>Client</th><th>Category</th><th>Quote</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>${list.map(co => `<tr>
+      <td><strong>${esc(co.reference_number)}</strong></td>
+      <td>${esc(co.customer_name)}<small class="d-block text-muted">${esc(co.customer_phone)}</small></td>
+      <td>${esc(co.category_name)}</td>
+      <td>${co.quoted_price ? formatPrice(co.quoted_price, store) : 'Pending'}</td>
+      <td><span class="status-badge status-${esc(co.status).toLowerCase().replace(/\s+/g, '-')}">${esc(co.status)}</span></td>
+      <td><a href="/admin/custom-orders?view=${co.id}" class="admin-btn admin-btn-sm admin-btn-primary">Inspect</a></td>
+    </tr>`).join('')}</tbody>
+  </table></div>
+</div>`;
+}
+
+function renderSettingsAdmin(store) {
+  const s = store.settings;
+  const categories = getCategoriesWithCounts(store);
+  return `
+<div class="admin-dashboard-grid">
+  <div class="admin-card">
+    <div class="admin-card-header"><h2>Store &amp; Boutique WhatsApp Settings</h2></div>
+    <form method="POST" action="/admin/settings/save">
+      <div class="admin-form-row-2">
+        <div class="admin-form-group"><label>Website Name</label><input type="text" name="site_name" value="${esc(s.site_name)}"></div>
+        <div class="admin-form-group"><label>Shipping Fee (0 = Free)</label><input type="number" name="shipping_fee" value="${esc(s.shipping_fee || '0')}"></div>
+      </div>
+      <div class="admin-form-group"><label>Official WhatsApp &amp; Phone Number</label><input type="text" name="whatsapp_1" value="${esc(s.whatsapp_1 || '+92 325 4724620')}"></div>
+      <div class="admin-form-group"><label>WhatsApp Concierge Label</label><input type="text" name="whatsapp_1_label" value="${esc(s.whatsapp_1_label || '')}"></div>
+      <div class="admin-form-group"><label>Store Contact Phone</label><input type="text" name="phone" value="${esc(s.phone || '+92 325 4724620')}"></div>
+      <div class="admin-form-group"><label>Hero Headline</label><input type="text" name="hero_title" value="${esc(s.hero_title || '')}"></div>
+      <div class="admin-form-group"><label>Address</label><input type="text" name="address" value="${esc(s.address || '')}"></div>
+      <button type="submit" class="admin-btn admin-btn-primary">Save Settings</button>
+    </form>
+  </div>
+  <div class="admin-card">
+    <div class="admin-card-header"><h2>Shop MKB Categories (${categories.length})</h2></div>
+    <table class="admin-table mb-25">
+      <thead><tr><th>Name</th><th>Products</th><th>Action</th></tr></thead>
+      <tbody>${categories.map(c => `<tr><td><strong>${esc(c.name)}</strong></td><td>${c.product_count}</td><td><form method="POST" action="/admin/settings/delete-category/${c.id}" onsubmit="return confirm('Delete category?');"><button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button></form></td></tr>`).join('')}</tbody>
+    </table>
+    <form method="POST" action="/admin/settings/add-category">
+      <div class="admin-form-group"><label>Add New Category</label><input type="text" name="name" required placeholder="Category Name"></div>
+      <div class="admin-form-group"><label>Subtitle</label><input type="text" name="subtitle" placeholder="Short description"></div>
+      <label class="admin-checkbox"><input type="checkbox" name="is_made_to_order" value="1"> Made to Order</label>
+      <button type="submit" class="admin-btn admin-btn-primary admin-btn-sm mt-10">Add Category</button>
+    </form>
+  </div>
+</div>`;
+}
+
+module.exports = { renderAdminLayout, renderAdminLogin, renderDashboard, renderProductsAdmin, renderOrdersAdmin, renderCustomOrdersAdmin, renderSettingsAdmin };

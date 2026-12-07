@@ -1,0 +1,203 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_FILE = path.join(DATA_DIR, 'store.json');
+
+function hashPassword(password) {
+  const salt = 'mkb_atelier_2026_salt';
+  return crypto.scryptSync(String(password), salt, 32).toString('hex');
+}
+
+function slugify(text) {
+  return (String(text || '').toLowerCase().trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/[\s-]+/g, '-')
+    .replace(/^-+|-+$/g, '')) || ('item-' + Date.now());
+}
+
+function normalizeWaPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.startsWith('0') && digits.length === 11) return '92' + digits.slice(1);
+  return digits || '923254724620';
+}
+
+function createInitialData() {
+  const now = new Date().toISOString();
+  return {
+    admins: [
+      { id: 1, username: 'admin', email: 'care@stylestudiobymkb.com', full_name: 'StyleStudioByMKB Admin', password_hash: hashPassword('admin123') }
+    ],
+    settings: {
+      site_name: 'StyleStudioByMKB',
+      site_tagline: 'Bespoke Couture. Effortless Pret. Tailored To Perfection.',
+      currency_symbol: '₨',
+      email: 'care@stylestudiobymkb.com',
+      phone: '+92 325 4724620',
+      whatsapp_1: '+92 325 4724620',
+      whatsapp_1_label: 'StyleStudioByMKB Official WhatsApp Concierge',
+      address: 'StyleStudioByMKB Atelier, Lahore, Pakistan',
+      hero_title: 'Bold Luxury. Effortless Feminine Grace.',
+      hero_subtitle: 'Discover signature Ready-to-Ship Pret, festive Made-to-Order Formals, Regal Bridal Couture, Kaftans, Sarees & bespoke tailoring by StyleStudioByMKB.',
+      hero_banner: 'uploads/banners/mkb-hero.jpg',
+      story_title: 'Handcrafted Silhouettes. Tailored To Your Exact Fit.',
+      story_subtitle: 'From vibrant festive ghararas and jewel-toned velvets to fluid kaftans and sarees, every StyleStudioByMKB piece is stitched with love and available in custom measurements.',
+      story_image: 'uploads/products/mkb-magenta-gharara.jpg',
+      shipping_fee: '0',
+      announcement_text: 'COMPLIMENTARY NATIONWIDE SHIPPING • CUSTOM TAILORING & WHATSAPP ASSISTANCE: +92 325 4724620'
+    },
+    categories: [
+      { id: 1, name: 'New Arrivals', slug: 'new-arrivals', subtitle: "Fresh Atelier Drops You'll Love", button_text: 'Shop New Arrivals', image: 'uploads/products/mkb-magenta-gharara.jpg', is_featured: true, is_made_to_order: false, sort_order: 1 },
+      { id: 2, name: 'Ready to Ship (Pret)', slug: 'ready-to-ship-pret', subtitle: 'Instant Luxury Pret Silhouettes', button_text: 'Explore Pret', image: 'uploads/products/mkb-teal-pret.jpg', is_featured: true, is_made_to_order: false, sort_order: 2 },
+      { id: 3, name: 'Formals (Made to Order)', slug: 'formals-made-to-order', subtitle: 'Hand-Embellished Festive & Evening Formals', button_text: 'Order Formals', image: 'uploads/products/mkb-emerald-paisley.jpg', is_featured: false, is_made_to_order: true, sort_order: 3 },
+      { id: 4, name: 'Casuals', slug: 'casuals', subtitle: 'Refined Everyday Elegance', button_text: 'Shop Casuals', image: 'uploads/products/mkb-black-resham.jpg', is_featured: false, is_made_to_order: false, sort_order: 4 },
+      { id: 5, name: 'Kaftans', slug: 'kaftans', subtitle: 'Effortless Draped Couture Kaftans', button_text: 'Explore Kaftans', image: 'uploads/products/mkb-champagne-kaftan.jpg', is_featured: false, is_made_to_order: false, sort_order: 5 },
+      { id: 6, name: 'Sarees', slug: 'sarees', subtitle: 'Signature Hand-Worked Drapes', button_text: 'Explore Sarees', image: 'uploads/products/mkb-black-saree.jpg', is_featured: false, is_made_to_order: true, sort_order: 6 },
+      { id: 7, name: 'Bridal Couture (Made to Order)', slug: 'bridal-couture-made-to-order', subtitle: 'Heirloom Bespoke Bridal Masterpieces', button_text: 'Explore Bridal', image: 'uploads/products/mkb-crimson-velvet.jpg', is_featured: false, is_made_to_order: true, sort_order: 7 },
+      { id: 8, name: 'Replicas', slug: 'replicas', subtitle: 'Master-Crafted Designer Inspired Edits', button_text: 'Shop Replicas', image: 'uploads/products/mkb-charcoal-chiffon.jpg', is_featured: false, is_made_to_order: false, sort_order: 8 }
+    ],
+    products: [
+      { id: 1, title: 'Rani Magenta Handwork Gharara', slug: 'rani-magenta-handwork-gharara', sku: 'MKB-NA-001', category_id: 1, price: 38500, sale_price: null, stock: 12, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Pure Tissue Silk & Hand-Embellished Organza Dupatta', color: 'Rani Magenta', short_description: 'Statement vibrant rani magenta ensemble adorned with delicate gold gota, mukesh motifs, and scalloped organza dupatta.', description: 'A show-stopping StyleStudioByMKB signature in deep festive rani pink, finished with intricate neckline handwork, bordered hemline, and flared gharara silhouette. Available in S–XXL and bespoke custom sizing.', main_image: 'uploads/products/mkb-magenta-gharara.jpg', gallery_images: ['uploads/products/mkb-magenta-gharara.jpg', 'uploads/products/mkb-rani-pink.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: true, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 2, title: 'Rani Pink Gota & Kiran Festive Suit', slug: 'rani-pink-gota-kiran-festive-suit', sku: 'MKB-NA-002', category_id: 1, price: 24500, sale_price: null, stock: 16, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Pure Raw Silk with Antique Gold Gota & Kiran', color: 'Shocking Rani Pink', short_description: 'Vibrant rani pink raw silk shirt highlighted with layered antique gold gota patti sleeves and kiran lace borders.', description: 'Radiant, bold, and effortlessly festive—crafted in lustrous rani pink silk with signature gold gota bands on the sleeves and dupatta edging.', main_image: 'uploads/products/mkb-rani-pink.jpg', gallery_images: ['uploads/products/mkb-rani-pink.jpg', 'uploads/products/mkb-magenta-gharara.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 3, title: 'Peacock Teal Ombré Lace Pret', slug: 'peacock-teal-ombre-lace-pret', sku: 'MKB-PR-101', category_id: 2, price: 22500, sale_price: null, stock: 18, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Pure Silk Blend with Tonal Appliqué Lace', color: 'Peacock Teal', short_description: 'Rich jewel-toned peacock teal ready-to-ship pret featuring delicate neckline embroidery and scalloped lace daman.', description: 'Part of our Ready to Ship (Pret) edit, tailored for instant glamour with soft tonal embroidery and refined organza trim.', main_image: 'uploads/products/mkb-teal-pret.jpg', gallery_images: ['uploads/products/mkb-teal-pret.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 4, title: 'Peach Rose Gold Tissue & Ivory Palazzo', slug: 'peach-rose-gold-tissue-palazzo', sku: 'MKB-PR-102', category_id: 2, price: 26000, sale_price: 22900, stock: 15, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Blush Peach Tissue Silk & Pure Raw Silk Palazzo', color: 'Blush Peach Gold', short_description: 'Luminous peach-gold short shirt with silver-gold pearl embroidery paired with fluid ivory raw silk wide-leg palazzo.', description: 'Feminine, luminous, and ready to wear for daytime dholkis, brunches, and festive soirées.', main_image: 'uploads/products/mkb-peach-tissue.jpg', gallery_images: ['uploads/products/mkb-peach-tissue.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: true, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 5, title: 'Emerald Paisley Artisanal Formal', slug: 'emerald-paisley-artisanal-formal', sku: 'MKB-FM-201', category_id: 3, price: 44000, sale_price: null, stock: 10, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Deep Emerald Silk with Multi-Hued Resham & Zari', color: 'Deep Emerald', short_description: 'Regal deep emerald formal shirt richly embroidered with heritage paisley panels, coral-gold medallions, and ornate cuffs.', description: 'Crafted to order by StyleStudioByMKB artisans, combining dramatic jewel-toned emerald silk with intricate heirloom paisley embroidery.', main_image: 'uploads/products/mkb-emerald-paisley.jpg', gallery_images: ['uploads/products/mkb-emerald-paisley.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: true, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 6, title: 'Sage Pistachio Tissue Gharara Formal', slug: 'sage-pistachio-tissue-gharara-formal', sku: 'MKB-FM-202', category_id: 3, price: 42500, sale_price: null, stock: 11, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Pure Tissue Organza with Zardozi & Pearl Tassels', color: 'Sage Pistachio', short_description: 'Ethereal pistachio-sage tissue shirt paired with an embroidered gharara, handcrafted neckline tassel, and airy bordered dupatta.', description: 'Soft pastel sophistication meets heirloom handwork—tailored to order in standard S–XXL sizes or custom measurements.', main_image: 'uploads/products/mkb-sage-gharara.jpg', gallery_images: ['uploads/products/mkb-sage-gharara.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: true, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 7, title: 'Mustard Chartreuse Zardozi Formal', slug: 'mustard-chartreuse-zardozi-formal', sku: 'MKB-FM-203', category_id: 3, price: 41000, sale_price: null, stock: 9, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Pure Organza Silk with Floral Zardozi Motifs', color: 'Chartreuse Lime Gold', short_description: 'Vibrant mehndi-ready chartreuse yellow formal ensemble with hand-stitched floral motifs across the shirt, sharara, and organza dupatta.', description: 'Designed to shine at Mehndi and Mayoun celebrations, featuring luminous lime-gold tones and delicate hand-embellished borders.', main_image: 'uploads/products/mkb-chartreuse-formal.jpg', gallery_images: ['uploads/products/mkb-chartreuse-formal.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: true, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 8, title: 'Royal Plum Velvet Tonal Embroidered Suit', slug: 'royal-plum-velvet-tonal-suit', sku: 'MKB-FM-204', category_id: 3, price: 39500, sale_price: 35500, stock: 10, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Pure Micro Silk Velvet & Embroidered Organza Shawl', color: 'Royal Plum Berry', short_description: 'Opulent deep plum-berry velvet 3-piece with tonal floral embroidery along the neckline, daman, and velvet trouser borders.', description: 'Sumptuous winter formal elegance tailored in rich plum-magenta velvet with coordinated scalloped organza drape.', main_image: 'uploads/products/mkb-plum-velvet.jpg', gallery_images: ['uploads/products/mkb-plum-velvet.jpg'], faqs: [], is_best_seller: true, is_new_arrival: false, is_sale: true, is_made_to_order: true, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 9, title: 'Obsidian White Resham Embroidered Pret', slug: 'obsidian-white-resham-pret', sku: 'MKB-CS-301', category_id: 4, price: 14500, sale_price: null, stock: 22, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Premium Jet Black Cotton Silk with Ivory Threadwork', color: 'Jet Black & Ivory', short_description: 'Effortlessly chic black casual tunic featuring bold ivory botanical resham embroidery across the neckline and scattered floral bootis.', description: 'Breathable everyday boutique elegance tailored to our exact StyleStudioByMKB inch chart with comfortable half-elastic trousers.', main_image: 'uploads/products/mkb-black-resham.jpg', gallery_images: ['uploads/products/mkb-black-resham.jpg', 'uploads/products/mkb-noir-casual.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 10, title: 'Midnight Noir Pinstripe Cuff Casual', slug: 'midnight-noir-pinstripe-cuff-casual', sku: 'MKB-CS-302', category_id: 4, price: 13500, sale_price: 11900, stock: 20, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Soft Cambric Silk with Contrast Top-Stitch Cuffs', color: 'Midnight Black', short_description: 'Classic black everyday kurta accented with ivory keyhole neckline embroidery and modern pinstripe-stitched cuffs.', description: 'Smart, versatile, and tailored for effortless day-to-evening comfort.', main_image: 'uploads/products/mkb-noir-casual.jpg', gallery_images: ['uploads/products/mkb-noir-casual.jpg', 'uploads/products/mkb-black-resham.jpg'], faqs: [], is_best_seller: false, is_new_arrival: true, is_sale: true, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 11, title: 'Blush Champagne Cutwork Tassel Kaftan', slug: 'blush-champagne-cutwork-kaftan', sku: 'MKB-KF-401', category_id: 5, price: 29500, sale_price: null, stock: 14, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Blush Chantilly Cutwork Net with Beaded Bow & Fringe', color: 'Blush Champagne', short_description: 'Dreamy blush-champagne lace cutwork kaftan finished with a crystal-beaded neckline motif and delicate pearl tassel fringe.', description: 'Feminine, breezy, and effortlessly glamorous for evening dinners and resort festivities.', main_image: 'uploads/products/mkb-champagne-kaftan.jpg', gallery_images: ['uploads/products/mkb-champagne-kaftan.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 12, title: 'Espresso Mahogany Organza Lace Kaftan', slug: 'espresso-mahogany-organza-kaftan', sku: 'MKB-KF-402', category_id: 5, price: 27500, sale_price: 24500, stock: 12, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Pure Mahogany Silk Organza with Tonal Guipure Lace', color: 'Espresso Mahogany', short_description: 'Fluid deep mahogany organza kaftan silhouette accented with tonal floral lace cuffs and draped sleeves.', description: 'Rich, understated evening luxury with effortless movement and custom length options.', main_image: 'uploads/products/mkb-espresso-kaftan.jpg', gallery_images: ['uploads/products/mkb-espresso-kaftan.jpg'], faqs: [], is_best_seller: false, is_new_arrival: true, is_sale: true, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 13, title: 'Jet Black Satin Silk Beaded Saree', slug: 'jet-black-satin-silk-saree', sku: 'MKB-SR-501', category_id: 6, price: 36000, sale_price: null, stock: 9, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Pure Fluid Satin Silk with Hand-Beaded Scallop Edge', color: 'Jet Black', short_description: 'Ultra-fluid jet black satin silk saree finished with hand-sewn tonal black beadwork along the border and custom-fitted blouse.', description: 'Timeless cocktail glamour draped in liquid satin silk, stitched to your exact blouse measurements.', main_image: 'uploads/products/mkb-black-saree.jpg', gallery_images: ['uploads/products/mkb-black-saree.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: true, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 14, title: 'Crimson Velvet Noir Embellished Bridal', slug: 'crimson-velvet-noir-bridal', sku: 'MKB-BR-601', category_id: 7, price: 95000, sale_price: null, stock: 5, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Pure Crimson Silk Velvet with Hand-Worked Black Crystal Motifs', color: 'Deep Crimson Red', short_description: 'Dramatic crimson red silk velvet bridal & reception ensemble embellished with dimensional noir crystal floral appliqués and matching flared skirt.', description: 'A bold, unforgettable Made-to-Order StyleStudioByMKB bridal creation stitched to your exact measurements with bespoke consultation via WhatsApp.', main_image: 'uploads/products/mkb-crimson-velvet.jpg', gallery_images: ['uploads/products/mkb-crimson-velvet.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: true, allow_custom_size: true, rating: 5, status: 'active' },
+      { id: 15, title: 'Charcoal Noir Embroidered Chiffon Replica', slug: 'charcoal-noir-chiffon-replica', sku: 'MKB-RP-701', category_id: 8, price: 16500, sale_price: 14500, stock: 16, sizes: 'Small,Medium,Large,XL,XXL', fabric: 'Embroidered Crinkle Chiffon with Organza Cutwork Border', color: 'Charcoal Grey Noir', short_description: 'A+ master replica in slate charcoal chiffon featuring intricate floral threadwork, beaded V-neckline, and embroidered net dupatta.', description: 'Designer-inspired festive elegance stitched to StyleStudioByMKB boutique finishing standards with optional custom measurements.', main_image: 'uploads/products/mkb-charcoal-chiffon.jpg', gallery_images: ['uploads/products/mkb-charcoal-chiffon.jpg'], faqs: [], is_best_seller: true, is_new_arrival: true, is_sale: true, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active' }
+    ],
+    orders: [
+      {
+        id: 1,
+        order_number: 'MKB-1001',
+        customer_name: 'Ayesha Tariq',
+        customer_email: 'ayesha.tariq@example.com',
+        customer_phone: '0300-8451290',
+        customer_address: 'House 42-B, Phase 5, DHA',
+        customer_city: 'Lahore',
+        customer_postal: '54792',
+        payment_method: 'Cash on Delivery (COD)',
+        subtotal: 63000,
+        shipping_fee: 0,
+        total_amount: 63000,
+        order_status: 'Processing',
+        payment_status: 'Unpaid',
+        customer_notes: 'Please deliver before Friday evening.',
+        admin_notes: '',
+        created_at: now,
+        items: [
+          { product_id: 1, product_title: 'Rani Magenta Handwork Gharara', product_sku: 'MKB-NA-001', product_image: 'uploads/products/mkb-magenta-gharara.jpg', size: 'Medium', custom_measurements: '', price: 38500, quantity: 1, line_total: 38500 },
+          { product_id: 2, product_title: 'Rani Pink Gota & Kiran Festive Suit', product_sku: 'MKB-NA-002', product_image: 'uploads/products/mkb-rani-pink.jpg', size: 'Small', custom_measurements: '', price: 24500, quantity: 1, line_total: 24500 }
+        ]
+      }
+    ],
+    custom_orders: [
+      {
+        id: 1,
+        reference_number: 'MKB-CUST-1001',
+        product_id: 14,
+        product_title: 'Crimson Velvet Noir Embellished Bridal',
+        category_name: 'Bridal Couture (Made to Order)',
+        customer_name: 'Hira Salman',
+        customer_email: 'hira.salman@example.com',
+        customer_phone: '+92 325 4724620',
+        customer_city: 'Lahore',
+        customer_address: 'Phase 5, DHA',
+        base_size: 'Medium',
+        shoulder: '15', arm_hole: '10', chest: '20.5', waist: '19', sleeves: '21', hip: '23', daman: '25', shirt_length: '46',
+        belt_lastic: '24', fly: '14', thigh: '12', bottom: '6.5', trouser_length: '39.5', lastic_style: 'Half',
+        fabric_preference: 'Pure Crimson Silk Velvet',
+        color_preference: 'Deep Crimson with Noir Crystal Work',
+        event_date: '2027-01-15',
+        budget_range: 'PKR 60,000 - 120,000',
+        customization_notes: 'Full fitted sleeves and scalloped organza dupatta.',
+        reference_image: 'uploads/products/mkb-crimson-velvet.jpg',
+        quoted_price: 95000,
+        status: 'In Stitching',
+        admin_notes: 'Confirmed via WhatsApp.',
+        created_at: now
+      }
+    ],
+    reviews: [
+      { id: 1, product_id: 1, reviewer_name: 'Maham Siddiqui', reviewer_city: 'Lahore', rating: 5, review_title: 'Stunning color & handwork!', review_text: 'The rani magenta shade looks even richer in person. Got it stitched to my custom measurements and the fitting was spotless.', created_at: now },
+      { id: 2, product_id: 1, reviewer_name: 'Sana Farooq', reviewer_city: 'Islamabad', rating: 5, review_title: 'Worth every rupee', review_text: "Ordered for my sister's dholki. The organza dupatta and gota finishing look genuinely couture.", created_at: now },
+      { id: 3, product_id: 2, reviewer_name: 'Areeba Khan', reviewer_city: 'Karachi', rating: 5, review_title: 'Vibrant festive pink', review_text: 'Super comfortable raw silk and beautiful kiran detailing. Fast delivery and helpful WhatsApp guidance.', created_at: now },
+      { id: 4, product_id: 5, reviewer_name: 'Hina Jawad', reviewer_city: 'Lahore', rating: 5, review_title: 'Royal emerald perfection', review_text: 'The paisley embroidery is so neat and intricate. Everyone asked where my outfit was from!', created_at: now },
+      { id: 5, product_id: 6, reviewer_name: 'Noor Fatima', reviewer_city: 'Rawalpindi', rating: 5, review_title: 'Elegant pastel gharara', review_text: 'Used the official size chart for Medium and it fit like a dream right out of the box.', created_at: now },
+      { id: 6, product_id: 14, reviewer_name: 'Zoya Ahmed', reviewer_city: 'Karachi', rating: 5, review_title: 'Showstopper bridal velvet', review_text: 'Bespoke stitching was handled seamlessly over WhatsApp. Felt like royalty on my reception night.', created_at: now }
+    ],
+    subscribers: []
+  };
+}
+
+let cached = null;
+
+function loadStore() {
+  if (cached) return cached;
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    if (fs.existsSync(DATA_FILE)) {
+      cached = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+      return cached;
+    }
+  } catch (e) {}
+  cached = createInitialData();
+  saveStore();
+  return cached;
+}
+
+function saveStore() {
+  if (!cached) return;
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(DATA_FILE, JSON.stringify(cached, null, 2), 'utf8');
+  } catch (e) {
+    console.error('Save warning:', e.message);
+  }
+}
+
+function getEffectivePrice(p) {
+  if (p.is_sale && p.sale_price && Number(p.sale_price) > 0 && Number(p.sale_price) < Number(p.price)) {
+    return Number(p.sale_price);
+  }
+  return Number(p.price || 0);
+}
+
+function formatPrice(amount, store) {
+  const sym = (store || loadStore()).settings.currency_symbol || '₨';
+  return sym + Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getCategoriesWithCounts(store) {
+  const s = store || loadStore();
+  return [...s.categories]
+    .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id)
+    .map(c => ({
+      ...c,
+      product_count: s.products.filter(p => p.status === 'active' && p.category_id === c.id).length
+    }));
+}
+
+function nextId(list) {
+  return list.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
+}
+
+module.exports = {
+  loadStore,
+  saveStore,
+  hashPassword,
+  slugify,
+  normalizeWaPhone,
+  getEffectivePrice,
+  formatPrice,
+  getCategoriesWithCounts,
+  nextId
+};

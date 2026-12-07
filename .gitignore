@@ -1,4 +1,6 @@
-# Databases & Local Runtime Files
+# Node & Databases
+node_modules/
+data/
 config/*.sqlite
 config/*.db
 *.log

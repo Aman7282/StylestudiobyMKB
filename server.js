@@ -1,0 +1,954 @@
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+
+const {
+  loadStore, saveStore, hashPassword, slugify, normalizeWaPhone,
+  getEffectivePrice, formatPrice, getCategoriesWithCounts, nextId
+} = require('./src/store');
+const {
+  esc, asset, renderStars, renderSizeChartTables, renderWhatsAppCards, renderProductCard, renderLayout
+} = require('./src/views');
+const {
+  renderAdminLayout, renderAdminLogin, renderDashboard, renderProductsAdmin,
+  renderOrdersAdmin, renderCustomOrdersAdmin, renderSettingsAdmin
+} = require('./src/adminViews');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const COOKIE_SECRET = process.env.COOKIE_SECRET || 'stylestudiobymkb_secret_2026';
+
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(cookieParser(COOKIE_SECRET));
+
+// Static assets & uploads
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// File upload config
+function createUploader(subFolder) {
+  const dir = path.join(__dirname, 'uploads', subFolder);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  return multer({
+    storage: multer.diskStorage({
+      destination: (_req, _file, cb) => cb(null, dir),
+      filename: (_req, file, cb) => {
+        const ext = path.extname(file.originalname || '.jpg').toLowerCase() || '.jpg';
+        cb(null, 'mkb_' + crypto.randomBytes(8).toString('hex') + ext);
+      }
+    }),
+    limits: { fileSize: 10 * 1024 * 1024 }
+  });
+}
+const productUpload = createUploader('products');
+const customUpload = createUploader('custom-orders');
+
+// In-memory cart keyed by signed session cookie
+const carts = new Map();
+function getSessionId(req, res) {
+  let sid = req.signedCookies.mkb_sid;
+  if (!sid) {
+    sid = crypto.randomBytes(16).toString('hex');
+    res.cookie('mkb_sid', sid, { signed: true, httpOnly: true, maxAge: 1000 * 60 * 60 * 24 * 7 });
+  }
+  return sid;
+}
+function getCart(req, res) {
+  const sid = getSessionId(req, res);
+  if (!carts.has(sid)) carts.set(sid, {});
+  return carts.get(sid);
+}
+function cartTotals(cart) {
+  const items = Object.values(cart);
+  const count = items.reduce((a, i) => a + i.quantity, 0);
+  const subtotal = items.reduce((a, i) => a + i.price * i.quantity, 0);
+  return { items, count, subtotal };
+}
+
+function pageShell(req, res, opts) {
+  const store = loadStore();
+  const cart = getCart(req, res);
+  const { count, subtotal } = cartTotals(cart);
+  return renderLayout({
+    ...opts,
+    store,
+    cartCount: count,
+    cartSubtotal: formatPrice(subtotal, store)
+  });
+}
+
+function requireAdmin(req, res, next) {
+  if (req.signedCookies.mkb_admin === 'ok') return next();
+  return res.redirect('/admin/login');
+}
+
+// =========================================================================
+// STOREFRONT ROUTES (Supporting both clean URLs and .php aliases)
+// =========================================================================
+
+app.get(['/', '/index.php'], (req, res) => {
+  const store = loadStore();
+  const activeProducts = store.products.filter(p => p.status === 'active');
+  const bestSellers = activeProducts.filter(p => p.is_best_seller).slice(0, 8);
+  const latestArrivals = [...activeProducts].filter(p => p.is_new_arrival).sort((a, b) => b.id - a.id).slice(0, 8);
+  const spotlight = activeProducts.slice(0, 3);
+  const allCats = getCategoriesWithCounts(store);
+  const s = store.settings;
+
+  const content = `
+<section class="aoud-hero-section">
+  <div class="aoud-hero-grid">
+    <div class="aoud-hero-left">
+      <span class="aoud-hero-eyebrow">STYLESTUDIOBYMKB &bull; SHOP MKB</span>
+      <h1 class="aoud-hero-heading">${esc(s.hero_title)}</h1>
+      <p class="aoud-hero-subtext">${esc(s.hero_subtitle)}</p>
+      <div class="aoud-hero-btns">
+        <a href="/shop" class="aoud-btn aoud-btn-black">SHOP ALL COLLECTIONS</a>
+        <a href="/custom-order" class="aoud-btn aoud-btn-outline"><i class="las la-cut"></i> CUSTOMIZE ORDER</a>
+      </div>
+    </div>
+    <div class="aoud-hero-right">
+      <a href="/shop?category=new-arrivals" class="aoud-hero-banner-link">
+        <img src="${esc(asset(s.hero_banner))}" alt="${esc(s.hero_title)}" class="aoud-hero-img">
+        <div class="aoud-hero-overlay">
+          <h2 class="aoud-hero-overlay-title">${esc(s.hero_title)}</h2>
+          <span class="aoud-hero-view-btn">EXPLORE NEW ARRIVALS</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="aoud-section mkb-all-categories-section">
+  <div class="aoud-container aoud-narrow-container">
+    <div class="aoud-section-header">
+      <span class="aoud-eyebrow-tag">SHOP MKB COLLECTIONS</span>
+      <h2 class="aoud-section-title">Shop By Category</h2>
+      <p class="aoud-section-subtitle">From Ready-to-Ship Pret to Made-to-Order Formals, Kaftans, Sarees, Bridal Couture &amp; Replicas.</p>
+    </div>
+    <div class="mkb-8cat-grid">
+      ${allCats.map(cat => `<a href="/shop?category=${encodeURIComponent(cat.slug)}" class="mkb-cat-tile">
+        <div class="mkb-cat-tile-img">
+          <img src="${esc(asset(cat.image))}" alt="${esc(cat.name)}" loading="lazy">
+          ${cat.is_made_to_order ? '<span class="mkb-cat-mto-badge">Made to Order</span>' : ''}
+        </div>
+        <div class="mkb-cat-tile-overlay"><h3>${esc(cat.name)}</h3><span>${cat.product_count} ${cat.product_count === 1 ? 'Piece' : 'Pieces'} &rarr;</span></div>
+      </a>`).join('')}
+    </div>
+  </div>
+</section>
+
+<section class="aoud-section">
+  <div class="aoud-container aoud-narrow-container">
+    <div class="aoud-section-header"><h2 class="aoud-section-title">Best Selling Products</h2><p class="aoud-section-subtitle">Timeless silhouettes loved by StyleStudioByMKB clients across Pakistan.</p></div>
+    <div class="aoud-carousel-wrapper">
+      <button type="button" class="aoud-carousel-arrow prev" data-target="bestSellerTrack"><i class="las la-angle-left"></i></button>
+      <div class="aoud-products-track" id="bestSellerTrack">${bestSellers.map(p => `<div class="aoud-track-item">${renderProductCard(p, store)}</div>`).join('')}</div>
+      <button type="button" class="aoud-carousel-arrow next" data-target="bestSellerTrack"><i class="las la-angle-right"></i></button>
+    </div>
+  </div>
+</section>
+
+<section class="mkb-bespoke-cta-section">
+  <div class="aoud-container aoud-narrow-container">
+    <div class="mkb-bespoke-card">
+      <div class="mkb-bespoke-left">
+        <span class="mkb-bespoke-tag"><i class="las la-cut"></i> BESPOKE &amp; MADE TO ORDER</span>
+        <h2>Customize Your Dream Outfit To Your Exact Measurements</h2>
+        <p>Order Made-to-Order Formals, Bridal Couture, Sarees, or any custom inspiration stitched to your exact Shirt &amp; Trouser measurements.</p>
+        <div class="mkb-bespoke-actions">
+          <a href="/custom-order" class="aoud-btn aoud-btn-white">Start Custom Order &rarr;</a>
+          <button type="button" class="aoud-btn aoud-btn-outline-white js-open-size-chart"><i class="las la-ruler-horizontal"></i> View Official Size Chart</button>
+        </div>
+      </div>
+      <div class="mkb-bespoke-highlights">
+        <div class="mkb-bespoke-step"><span>01</span><div><strong>Choose Category or Upload Photo</strong><p>Formals, Bridal Couture, Replicas, Kaftans &amp; Sarees</p></div></div>
+        <div class="mkb-bespoke-step"><span>02</span><div><strong>Enter Exact Measurements</strong><p>Pre-fill from S–XXL or enter custom inches for Shirt &amp; Trouser</p></div></div>
+        <div class="mkb-bespoke-step"><span>03</span><div><strong>Confirm on Boutique WhatsApp</strong><p>Instant consultation at ${esc(s.whatsapp_1)}</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="aoud-section">
+  <div class="aoud-container aoud-narrow-container">
+    <div class="aoud-section-header"><h2 class="aoud-section-title">Discover Latest Arrivals</h2><p class="aoud-section-subtitle">Freshly tailored Ready to Ship Pret, Formals, Kaftans, and Bridal Couture.</p></div>
+    <div class="aoud-carousel-wrapper">
+      <button type="button" class="aoud-carousel-arrow prev" data-target="latestArrivalsTrack"><i class="las la-angle-left"></i></button>
+      <div class="aoud-products-track" id="latestArrivalsTrack">${latestArrivals.map(p => `<div class="aoud-track-item">${renderProductCard(p, store)}</div>`).join('')}</div>
+      <button type="button" class="aoud-carousel-arrow next" data-target="latestArrivalsTrack"><i class="las la-angle-right"></i></button>
+    </div>
+  </div>
+</section>
+
+<section class="aoud-section aoud-signature-trio-section">
+  <div class="aoud-container aoud-narrow-container">
+    <div class="aoud-section-header"><span class="aoud-eyebrow-tag">CURATED SPOTLIGHT</span><h2 class="aoud-section-title">The Signature MKB Edit</h2><p class="aoud-section-subtitle">Hand-embroidered statement ensembles crafted for effortless luxury.</p></div>
+    <div class="aoud-trio-grid">
+      ${spotlight.map(item => `<div class="aoud-trio-card">
+        <a href="/product/${item.id}" class="aoud-trio-img-wrap"><img src="${esc(asset(item.main_image))}" alt="${esc(item.title)}" loading="lazy"></a>
+        <div class="aoud-trio-content">
+          <span class="aoud-trio-sku">${esc(item.color || item.sku)}</span>
+          <h3><a href="/product/${item.id}">${esc(item.title)}</a></h3>
+          <p>${esc(item.short_description)}</p>
+          <div class="aoud-trio-footer"><strong class="aoud-trio-price">${formatPrice(getEffectivePrice(item), store)}</strong><button type="button" class="aoud-btn aoud-btn-black aoud-btn-sm js-add-to-cart" data-id="${item.id}" data-size="Medium"><i class="las la-shopping-bag"></i> Add to Bag</button></div>
+        </div>
+      </div>`).join('')}
+    </div>
+  </div>
+</section>
+
+<section class="aoud-story-banner-section">
+  <div class="aoud-container aoud-narrow-container">
+    <div class="mkb-story-wa-layout">
+      <div class="aoud-story-grid compact-story">
+        <div class="aoud-story-img-col"><div class="aoud-story-img-card"><img src="${esc(asset(s.story_image))}" alt="StyleStudioByMKB Story" loading="lazy"></div></div>
+        <div class="aoud-story-text-col">
+          <span class="aoud-eyebrow-tag">THE MKB ATELIER</span>
+          <h2>${esc(s.story_title)}</h2>
+          <p>${esc(s.story_subtitle)}</p>
+          <div class="aoud-hero-btns"><a href="/about" class="aoud-pill-dark-btn">Read Our Story</a><a href="/size-chart" class="aoud-btn aoud-btn-outline aoud-btn-sm">Measurement Chart</a></div>
+        </div>
+      </div>
+      <div class="mkb-home-wa-box">${renderWhatsAppCards(store)}</div>
+    </div>
+  </div>
+</section>`;
+
+  res.send(pageShell(req, res, { title: null, currentPath: '/', content }));
+});
+
+app.get(['/shop', '/shop.php'], (req, res) => {
+  const store = loadStore();
+  const catSlug = String(req.query.category || '').trim();
+  const q = String(req.query.q || '').trim();
+  const saleOnly = Boolean(req.query.sale && req.query.sale !== '0' && req.query.sale !== 'false');
+  const sort = String(req.query.sort || 'newest');
+
+  const categories = getCategoriesWithCounts(store);
+  const activeCat = categories.find(c => c.slug === catSlug) || null;
+
+  let list = store.products.filter(p => p.status === 'active');
+  if (activeCat) {
+    list = activeCat.slug === 'new-arrivals'
+      ? list.filter(p => p.category_id === activeCat.id || p.is_new_arrival)
+      : list.filter(p => p.category_id === activeCat.id);
+  }
+  if (saleOnly) list = list.filter(p => p.is_sale);
+  if (q) {
+    const term = q.toLowerCase();
+    list = list.filter(p => {
+      const c = store.categories.find(x => x.id === p.category_id);
+      return [p.title, p.sku, p.color, p.fabric, p.description, c ? c.name : ''].some(v => String(v || '').toLowerCase().includes(term));
+    });
+  }
+  if (sort === 'price_asc') list.sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b));
+  else if (sort === 'price_desc') list.sort((a, b) => getEffectivePrice(b) - getEffectivePrice(a));
+  else if (sort === 'bestselling') list.sort((a, b) => Number(b.is_best_seller) - Number(a.is_best_seller));
+
+  const pageTitle = activeCat ? activeCat.name : saleOnly ? 'Sale Edits' : q ? `Search: ${q}` : 'Shop All Collections';
+  const content = `
+<section class="aoud-page-header">
+  <div class="aoud-container">
+    <div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>${esc(pageTitle)}</span></div>
+    <h1 class="aoud-page-title">${esc(pageTitle)}</h1>
+    <p class="aoud-page-subtitle">${esc(activeCat ? activeCat.subtitle : 'Explore StyleStudioByMKB Pret, Formals, Casuals, Kaftans, Sarees, Bridal Couture & Replicas.')}</p>
+  </div>
+</section>
+<section class="aoud-section aoud-shop-section">
+  <div class="aoud-container">
+    <div class="aoud-shop-toolbar">
+      <div class="aoud-category-pills">
+        <a href="/shop" class="aoud-cat-pill ${!catSlug && !saleOnly ? 'active' : ''}">All Collections</a>
+        ${categories.map(c => `<a href="/shop?category=${encodeURIComponent(c.slug)}" class="aoud-cat-pill ${catSlug === c.slug ? 'active' : ''}">${esc(c.name)} <span class="pill-count">(${c.product_count})</span></a>`).join('')}
+        <a href="/shop?sale=1" class="aoud-cat-pill sale-pill ${saleOnly ? 'active' : ''}">Sale Edits</a>
+      </div>
+      <div class="aoud-shop-sort">
+        <span class="aoud-result-count">Showing ${list.length} ensembles</span>
+        <form method="GET" action="/shop" class="aoud-sort-form">
+          ${catSlug ? `<input type="hidden" name="category" value="${esc(catSlug)}">` : ''}
+          ${q ? `<input type="hidden" name="q" value="${esc(q)}">` : ''}
+          ${saleOnly ? `<input type="hidden" name="sale" value="1">` : ''}
+          <select name="sort" onchange="this.form.submit()">
+            <option value="newest" ${sort === 'newest' ? 'selected' : ''}>Sort by: Featured</option>
+            <option value="bestselling" ${sort === 'bestselling' ? 'selected' : ''}>Sort by: Best Selling</option>
+            <option value="price_asc" ${sort === 'price_asc' ? 'selected' : ''}>Price: Low to High</option>
+            <option value="price_desc" ${sort === 'price_desc' ? 'selected' : ''}>Price: High to Low</option>
+          </select>
+        </form>
+      </div>
+    </div>
+    ${activeCat && activeCat.is_made_to_order ? `<div class="mkb-mto-banner"><div><strong><i class="las la-cut"></i> ${esc(activeCat.name)} — Bespoke Tailoring Available</strong><p>Every piece in this collection can be stitched to standard S–XXL sizes or tailored to your exact custom measurements.</p></div><a href="/custom-order?category=${encodeURIComponent(activeCat.name)}" class="aoud-btn aoud-btn-black aoud-btn-sm">Place Custom Order &rarr;</a></div>` : ''}
+    ${list.length === 0 ? `<div class="aoud-empty-state"><i class="las la-shopping-bag"></i><h3>No matching pieces found</h3><a href="/shop" class="aoud-btn aoud-btn-black">View All Products</a></div>` : `<div class="aoud-shop-grid">${list.map(p => renderProductCard(p, store)).join('')}</div>`}
+  </div>
+</section>`;
+
+  res.send(pageShell(req, res, { title: pageTitle, currentPath: '/shop', currentCat: catSlug, content }));
+});
+
+function renderProductPage(req, res, productId, reviewMsg = '', reviewErr = '') {
+  const store = loadStore();
+  const p = store.products.find(x => x.id === Number(productId));
+  if (!p) return res.redirect('/shop');
+
+  const cat = store.categories.find(c => c.id === p.category_id);
+  const eff = getEffectivePrice(p);
+  const reg = Number(p.price);
+  const isSale = eff < reg;
+  const sizes = String(p.sizes || 'Small,Medium,Large,XL,XXL').split(',').map(s => s.trim()).filter(Boolean);
+  const defaultSize = sizes.includes('Medium') ? 'Medium' : sizes[0];
+  const gallery = Array.isArray(p.gallery_images) && p.gallery_images.length ? p.gallery_images : [p.main_image];
+  if (!gallery.includes(p.main_image)) gallery.unshift(p.main_image);
+
+  const reviews = store.reviews.filter(r => r.product_id === p.id).sort((a, b) => b.id - a.id);
+  const avgRating = reviews.length ? (reviews.reduce((a, r) => a + Number(r.rating), 0) / reviews.length) : Number(p.rating || 5);
+  const related = store.products.filter(x => x.status === 'active' && x.id !== p.id).slice(0, 4);
+
+  const waDisp = store.settings.whatsapp_1 || '+92 325 4724620';
+  const waIntl = normalizeWaPhone(waDisp);
+  const waText = encodeURIComponent(`Assalam-o-Alaikum StyleStudioByMKB! I would like to inquire about / order: ${p.title} (SKU: ${p.sku}) - Price: ${formatPrice(eff, store)}`);
+  const dispatchTimeline = p.is_made_to_order ? '10–21 working days (individually hand-embellished and stitched to order)' : '2–4 working days nationwide across Pakistan (Ready to Ship)';
+
+  const customFaqs = Array.isArray(p.faqs) ? p.faqs.filter(f => f && f.question && f.answer) : [];
+  const faqHtml = customFaqs.length
+    ? customFaqs.map((fq, idx) => `<details class="mkb-faq-item" ${idx === 0 ? 'open' : ''}><summary><span>${idx + 1}. ${esc(fq.question)}</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>${esc(fq.answer).replace(/\n/g, '<br>')}</p></div></details>`).join('')
+    : `
+      <details class="mkb-faq-item" open><summary><span>1. How long will it take to deliver ${esc(p.title)}?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>Estimated dispatch time for <strong>${esc(p.title)}</strong> is <strong>${dispatchTimeline}</strong>. Complimentary nationwide shipping is included across Pakistan, and urgent delivery can be requested on WhatsApp at <strong>${esc(waDisp)}</strong>.</p></div></details>
+      <details class="mkb-faq-item"><summary><span>2. Can I customize the size, sleeve style, length, or color?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>Yes! Select <strong>Custom Size</strong> above to enter your exact Shirt &amp; Trouser measurements in inches, or use our <a href="/custom-order?product_id=${p.id}">Customize Order Studio</a> for full color, neckline, sleeve, and dupatta customization.</p></div></details>
+      <details class="mkb-faq-item"><summary><span>3. How do I choose the right standard size (Small to XXL)?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>All standard sizes follow the <button type="button" class="mkb-inline-link js-open-size-chart">StyleStudioByMKB Official Size Chart</button> (measured flat in inches). If between sizes, choose <strong>Custom Size</strong>.</p></div></details>
+      <details class="mkb-faq-item"><summary><span>4. What fabric is used and how should I care for it?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>Crafted in <strong>${esc(p.fabric)}</strong> (Palette: <strong>${esc(p.color)}</strong>). We recommend <strong>professional dry cleaning only</strong> to preserve embroidery and handwork.</p></div></details>
+      <details class="mkb-faq-item"><summary><span>5. What payment methods and exchange options are available?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>We accept <strong>Cash on Delivery (COD)</strong> and <strong>Direct Bank Transfer / Raast</strong>. Contact us anytime on WhatsApp (<strong>${esc(waDisp)}</strong>) for sizing confirmation or exchange assistance.</p></div></details>`;
+
+  const content = `
+<div class="aoud-container">
+  <div class="aoud-breadcrumb aoud-product-breadcrumb">
+    <a href="/">Home</a><span>/</span><a href="/shop">Shop</a>
+    ${cat ? `<span>/</span><a href="/shop?category=${encodeURIComponent(cat.slug)}">${esc(cat.name)}</a>` : ''}
+    <span>/</span><span>${esc(p.title)}</span>
+  </div>
+
+  <div class="aoud-single-product-grid">
+    <div class="aoud-product-gallery">
+      <div class="aoud-main-image-box"><img src="${esc(asset(p.main_image))}" alt="${esc(p.title)}" id="mainProductImage"></div>
+      ${gallery.length > 1 ? `<div class="aoud-gallery-thumbs">${gallery.map((g, i) => `<button type="button" class="aoud-thumb-btn ${i === 0 ? 'active' : ''}" data-src="${esc(asset(g))}"><img src="${esc(asset(g))}" alt="Thumb"></button>`).join('')}</div>` : ''}
+    </div>
+
+    <div class="aoud-product-summary">
+      <div class="aoud-summary-meta-top">
+        ${p.sku ? `<span class="aoud-sku-tag">SKU: ${esc(p.sku)}</span>` : ''}
+        ${p.is_made_to_order ? `<span class="aoud-stock-badge mto-badge"><i class="las la-cut"></i> Made to Order (Bespoke)</span>` : `<span class="aoud-stock-badge in-stock"><i class="las la-check-circle"></i> Ready to Ship (${p.stock} available)</span>`}
+      </div>
+      <h1 class="aoud-single-title">${esc(p.title)}</h1>
+      <a href="#productReviews" class="mkb-rating-summary-link">${renderStars(avgRating)}<span class="mkb-rating-score">${avgRating.toFixed(1)}</span><span class="mkb-rating-count">(${reviews.length} ${reviews.length === 1 ? 'Review' : 'Reviews'} &bull; Write a Review)</span></a>
+      <div class="aoud-single-price-row">${isSale ? `<del class="aoud-old-price">${formatPrice(reg, store)}</del>` : ''}<span class="aoud-current-price">${formatPrice(eff, store)}</span></div>
+      <div class="aoud-single-short-desc"><p>${esc(p.short_description || p.description)}</p></div>
+      <div class="aoud-specs-box">
+        ${p.fabric ? `<div class="aoud-spec-row"><span class="spec-label">Fabric:</span><span class="spec-val">${esc(p.fabric)}</span></div>` : ''}
+        ${p.color ? `<div class="aoud-spec-row"><span class="spec-label">Color Palette:</span><span class="spec-val">${esc(p.color)}</span></div>` : ''}
+        ${cat ? `<div class="aoud-spec-row"><span class="spec-label">Category:</span><span class="spec-val">${esc(cat.name)}</span></div>` : ''}
+      </div>
+
+      <div class="aoud-size-selector-wrap">
+        <div class="aoud-size-header"><label>Select Size: <strong id="selectedSizeLabel">${esc(defaultSize)}</strong></label><button type="button" class="aoud-size-guide-trigger js-open-size-chart"><i class="las la-ruler-horizontal"></i> Official Size Chart (Inches)</button></div>
+        <div class="aoud-size-pills" id="singleSizePills">
+          ${sizes.map(sz => `<button type="button" class="aoud-size-pill ${sz === defaultSize ? 'active' : ''}" data-size="${esc(sz)}">${esc(sz)}</button>`).join('')}
+          ${p.allow_custom_size ? `<button type="button" class="aoud-size-pill mkb-custom-size-pill" data-size="Custom"><i class="las la-cut"></i> Custom Size</button>` : ''}
+        </div>
+        ${p.allow_custom_size ? `<div class="mkb-inline-custom-box" id="inlineCustomSizeBox">
+          <div class="mkb-inline-custom-head"><strong><i class="las la-ruler-combined"></i> Enter Your Custom Measurements (Inches)</strong><small>Leave blank to keep standard Medium measurements.</small></div>
+          <div class="mkb-inline-custom-grid">
+            <div><label>Shoulder</label><input type="text" id="cmShoulder" placeholder="15"></div>
+            <div><label>Arm Hole</label><input type="text" id="cmArmHole" placeholder="10"></div>
+            <div><label>Chest</label><input type="text" id="cmChest" placeholder="21"></div>
+            <div><label>Waist</label><input type="text" id="cmWaist" placeholder="20"></div>
+            <div><label>Sleeves</label><input type="text" id="cmSleeves" placeholder="20"></div>
+            <div><label>Hip</label><input type="text" id="cmHip" placeholder="23"></div>
+            <div><label>Daman</label><input type="text" id="cmDaman" placeholder="25"></div>
+            <div><label>Trouser Belt</label><input type="text" id="cmBelt" placeholder="24"></div>
+            <div><label>Trouser Length</label><input type="text" id="cmTrLength" placeholder="39"></div>
+          </div>
+          <div class="mt-10"><input type="text" id="cmNotes" placeholder="Extra stitching notes..." class="mkb-inline-notes"></div>
+        </div>` : ''}
+      </div>
+
+      <div class="aoud-purchase-actions">
+        <div class="aoud-qty-box"><button type="button" id="singleQtyMinus">-</button><input type="number" id="singleQtyInput" value="1" min="1" max="20"><button type="button" id="singleQtyPlus">+</button></div>
+        <button type="button" class="aoud-btn aoud-btn-black aoud-add-main-btn" id="singleAddToCartBtn" data-id="${p.id}"><i class="las la-shopping-bag"></i> Add to Bag</button>
+        <button type="button" class="aoud-btn aoud-btn-outline aoud-buy-now-btn" id="singleBuyNowBtn" data-id="${p.id}">Buy It Now</button>
+      </div>
+
+      <div class="mkb-product-extra-actions">
+        <a href="/custom-order?product_id=${p.id}" class="mkb-customize-outfit-btn"><i class="las la-cut"></i> Full Bespoke Customization (Color / Fabric / Measurements)</a>
+        <a href="https://wa.me/${esc(waIntl)}?text=${waText}" target="_blank" rel="noopener" class="aoud-whatsapp-order-btn"><i class="lab la-whatsapp"></i> Order or Inquire via Boutique WhatsApp (${esc(waDisp)})</a>
+      </div>
+
+      <div class="aoud-product-accordions">
+        <details open><summary>Design &amp; Craftsmanship Details</summary><div class="details-body"><p>${esc(p.description || p.short_description)}</p></div></details>
+        <details><summary>Official Measurement Chart (Inches)</summary><div class="details-body">${renderSizeChartTables()}</div></details>
+      </div>
+    </div>
+  </div>
+
+  <section class="mkb-product-faq-section" id="productFaq">
+    <div class="aoud-section-header"><span class="aoud-eyebrow-tag">HAVE QUESTIONS?</span><h2 class="aoud-section-title">Frequently Asked Questions — ${esc(p.title)}</h2><p class="aoud-section-subtitle">Everything you need to know about sizing, custom tailoring, fabric care, and delivery.</p></div>
+    <div class="mkb-faq-list">${faqHtml}</div>
+  </section>
+
+  <section class="mkb-reviews-section" id="productReviews">
+    <div class="aoud-section-header"><span class="aoud-eyebrow-tag">CLIENT LOVE</span><h2 class="aoud-section-title">Customer Reviews (${reviews.length})</h2><p class="aoud-section-subtitle">Share your experience with <strong>${esc(p.title)}</strong> or read verified client feedback.</p></div>
+    ${reviewMsg ? `<div class="mkb-alert-success mb-20"><i class="las la-check-circle"></i> ${esc(reviewMsg)}</div>` : ''}
+    ${reviewErr ? `<div class="aoud-alert-error mb-20">${esc(reviewErr)}</div>` : ''}
+    <div class="mkb-reviews-layout">
+      <div class="mkb-reviews-list-col">
+        <div class="mkb-review-score-banner"><div class="mkb-big-score">${avgRating.toFixed(1)}</div><div>${renderStars(avgRating, 'large')}<p>Based on <strong>${reviews.length}</strong> customer ${reviews.length === 1 ? 'review' : 'reviews'}</p></div></div>
+        ${reviews.length === 0 ? `<div class="mkb-no-reviews-box"><i class="las la-star"></i><h4>Be the first to review ${esc(p.title)}!</h4><p>Tell other shoppers about the fabric, embroidery, and fit.</p></div>` : `<div class="mkb-reviews-cards">${reviews.map(rv => `<article class="mkb-review-card">
+          <div class="mkb-review-card-top">
+            <div class="mkb-reviewer-meta"><span class="mkb-reviewer-avatar">${esc(rv.reviewer_name.charAt(0).toUpperCase())}</span><div><strong>${esc(rv.reviewer_name)}</strong><small>${rv.reviewer_city ? esc(rv.reviewer_city) + ' &bull; ' : ''}${new Date(rv.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}</small></div></div>
+            <span class="mkb-verified-pill"><i class="las la-check-circle"></i> Verified Client</span>
+          </div>
+          <div class="mt-10">${renderStars(rv.rating)}</div>
+          ${rv.review_title ? `<h4 class="mkb-review-title">${esc(rv.review_title)}</h4>` : ''}
+          <p class="mkb-review-body">${esc(rv.review_text).replace(/\n/g, '<br>')}</p>
+        </article>`).join('')}</div>`}
+      </div>
+      <div class="mkb-review-form-card">
+        <h3><i class="las la-pen"></i> Write a Review</h3>
+        <p class="mkb-review-form-sub">Loved your StyleStudioByMKB outfit? Rate it below!</p>
+        <form method="POST" action="/product/${p.id}/review">
+          <div class="aoud-form-group"><label>Your Rating *</label><div class="mkb-star-picker" id="starPicker"><input type="hidden" name="rating" id="reviewRatingInput" value="5">${[1,2,3,4,5].map(s => `<button type="button" class="mkb-star-pick-btn active" data-val="${s}"><i class="las la-star"></i></button>`).join('')}<span class="mkb-star-label" id="starPickerLabel">5 / 5 Excellent</span></div></div>
+          <div class="aoud-form-row"><div class="aoud-form-group"><label>Your Name *</label><input type="text" name="reviewer_name" required placeholder="e.g. Ayesha Khan"></div><div class="aoud-form-group"><label>City</label><input type="text" name="reviewer_city" placeholder="e.g. Lahore"></div></div>
+          <div class="aoud-form-group"><label>Review Headline</label><input type="text" name="review_title" placeholder="e.g. Gorgeous fabric & perfect fitting!"></div>
+          <div class="aoud-form-group"><label>Your Review *</label><textarea name="review_text" rows="4" required placeholder="Share your experience..."></textarea></div>
+          <button type="submit" class="aoud-btn aoud-btn-black aoud-btn-full"><i class="las la-paper-plane"></i> Submit Review</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  ${related.length ? `<section class="aoud-section aoud-related-section"><div class="aoud-section-header"><h2 class="aoud-section-title">You May Also Love</h2></div><div class="aoud-shop-grid">${related.map(r => renderProductCard(r, store)).join('')}</div></section>` : ''}
+</div>`;
+
+  res.send(pageShell(req, res, { title: p.title, currentPath: '/product', content }));
+}
+
+app.get('/product/:id', (req, res) => renderProductPage(req, res, req.params.id));
+app.get('/product.php', (req, res) => renderProductPage(req, res, req.query.id));
+app.post('/product/:id/review', (req, res) => {
+  const store = loadStore();
+  const id = Number(req.params.id);
+  const p = store.products.find(x => x.id === id);
+  if (!p) return res.redirect('/shop');
+  const name = String(req.body.reviewer_name || '').trim();
+  const text = String(req.body.review_text || '').trim();
+  if (!name || !text) return renderProductPage(req, res, id, '', 'Please enter your name and review comment.');
+  store.reviews.push({
+    id: nextId(store.reviews),
+    product_id: id,
+    reviewer_name: name,
+    reviewer_city: String(req.body.reviewer_city || '').trim(),
+    rating: Math.max(1, Math.min(5, Number(req.body.rating) || 5)),
+    review_title: String(req.body.review_title || '').trim(),
+    review_text: text,
+    created_at: new Date().toISOString()
+  });
+  const revs = store.reviews.filter(r => r.product_id === id);
+  p.rating = Math.round(revs.reduce((a, r) => a + r.rating, 0) / revs.length);
+  saveStore();
+  return renderProductPage(req, res, id, 'Thank you for your review! Your feedback is now live.');
+});
+
+app.get(['/size-chart', '/size-chart.php'], (req, res) => {
+  const content = `<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>Official Size Chart</span></div><h1 class="aoud-page-title">StyleStudioByMKB Official Size Chart</h1><p class="aoud-page-subtitle">All standard garment measurements are provided in inches across Small, Medium, Large, XL, and XXL.</p></div></section><section class="aoud-section"><div class="aoud-container aoud-narrow-container"><div class="mkb-sizechart-page-card">${renderSizeChartTables()}</div></div></section>`;
+  res.send(pageShell(req, res, { title: 'Official Size Chart Guide', currentPath: '/size-chart', content }));
+});
+
+app.get(['/about', '/about.php'], (req, res) => {
+  const store = loadStore();
+  const content = `<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>About Us</span></div><h1 class="aoud-page-title">The House of StyleStudioByMKB</h1><p class="aoud-page-subtitle">Bespoke Couture. Effortless Pret. Tailored To Perfection.</p></div></section><section class="aoud-section"><div class="aoud-container aoud-narrow-container"><div class="aoud-story-grid"><div class="aoud-story-img-col"><div class="aoud-story-img-card"><img src="/uploads/products/mkb-magenta-gharara.jpg" alt="StyleStudioByMKB"></div></div><div class="aoud-story-text-col"><span class="aoud-eyebrow-tag">OUR ATELIER</span><h2>Modern Pakistani Luxury &amp; Custom Tailoring</h2><p><strong>StyleStudioByMKB (Shop MKB)</strong> curates Ready-to-Ship Pret, Casuals, Kaftans, Sarees, Replicas, and Made-to-Order Formals &amp; Bridal Couture.</p><div class="aoud-hero-btns mt-20"><a href="/shop" class="aoud-btn aoud-btn-black">Explore Collections</a><a href="/custom-order" class="aoud-btn aoud-btn-outline">Customize Order</a></div></div></div><div class="mt-60">${renderWhatsAppCards(store)}</div></div></section>`;
+  res.send(pageShell(req, res, { title: 'About StyleStudioByMKB', currentPath: '/about', content }));
+});
+
+app.get(['/custom-order', '/custom-order.php'], (req, res) => {
+  const store = loadStore();
+  const categories = getCategoriesWithCounts(store);
+  const products = store.products.filter(p => p.status === 'active');
+  const preId = Number(req.query.product_id || 0);
+  const preProd = products.find(p => p.id === preId) || null;
+  const preCat = String(req.query.category || (preProd ? (categories.find(c => c.id === preProd.category_id)?.name || '') : 'Formals (Made to Order)'));
+
+  const content = `
+<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>Customize Order</span></div><h1 class="aoud-page-title">Bespoke &amp; Custom Order Studio</h1><p class="aoud-page-subtitle">Tailor any Formals, Bridal Couture, Saree, Kaftan, Pret, or custom inspiration to your exact inches.</p></div></section>
+<section class="aoud-section"><div class="aoud-container"><div class="mkb-custom-order-layout">
+  <form method="POST" action="/custom-order" enctype="multipart/form-data" class="mkb-custom-form-card">
+    <div class="mkb-form-section">
+      <div class="mkb-step-heading"><span class="mkb-step-num">1</span><div><h3>Outfit Category &amp; Design Inspiration</h3><p>Select a Shop MKB category, pick an existing design, or upload your own inspiration photo.</p></div></div>
+      <div class="aoud-form-row">
+        <div class="aoud-form-group"><label>Category *</label><select name="category_name" required>${categories.map(c => `<option value="${esc(c.name)}" ${preCat === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+        <div class="aoud-form-group"><label>Existing Catalog Design (Optional)</label><select name="product_id"><option value="">— Fully Custom / Own Design —</option>${products.map(p => `<option value="${p.id}" ${preId === p.id ? 'selected' : ''}>${esc(p.title)} (${esc(p.sku)})</option>`).join('')}</select></div>
+      </div>
+      <div class="aoud-form-row">
+        <div class="aoud-form-group"><label>Fabric Preference</label><input type="text" name="fabric_preference" value="${esc(preProd ? preProd.fabric : '')}" placeholder="Pure Organza, Raw Silk, Velvet..."></div>
+        <div class="aoud-form-group"><label>Color Preference</label><input type="text" name="color_preference" value="${esc(preProd ? preProd.color : '')}" placeholder="Rani Magenta, Emerald, Ivory..."></div>
+      </div>
+      <div class="aoud-form-row">
+        <div class="aoud-form-group"><label>Target Event Date</label><input type="date" name="event_date"></div>
+        <div class="aoud-form-group"><label>Budget Range (PKR)</label><select name="budget_range"><option value="">Optional</option><option>PKR 15,000 - 30,000</option><option>PKR 30,000 - 60,000</option><option>PKR 60,000 - 120,000</option><option>PKR 120,000+ (Bridal Couture)</option></select></div>
+      </div>
+      <div class="aoud-form-group"><label>Upload Reference Photo (Optional)</label><input type="file" name="reference_image_file" accept="image/*" class="mkb-file-input">${preProd ? `<input type="hidden" name="reference_image" value="${esc(preProd.main_image)}">` : ''}</div>
+    </div>
+    <div class="mkb-form-section">
+      <div class="mkb-step-heading"><span class="mkb-step-num">2</span><div><h3>Your Measurements (Inches)</h3><p>Tap a standard size to pre-fill from the Official Size Chart, then adjust any inch.</p></div></div>
+      <div class="mkb-prefill-bar"><span>Quick Pre-Fill from Official Chart:</span><div class="mkb-prefill-btns">${['Small','Medium','Large','XL','XXL'].map(s => `<button type="button" class="mkb-prefill-pill js-prefill-size" data-size="${s}">${s}</button>`).join('')}<button type="button" class="mkb-prefill-pill outline js-open-size-chart"><i class="las la-ruler"></i> Full Chart</button></div><input type="hidden" name="base_size" id="coBaseSize" value="Custom"></div>
+      <h4 class="mkb-measure-subhead">1. Shirt Measurements (Inches)</h4>
+      <div class="mkb-measure-inputs-grid">
+        <div class="aoud-form-group"><label>Shoulder</label><input type="text" name="shoulder" id="coShoulder" placeholder="15"></div>
+        <div class="aoud-form-group"><label>Arm Hole</label><input type="text" name="arm_hole" id="coArmHole" placeholder="10"></div>
+        <div class="aoud-form-group"><label>Chest</label><input type="text" name="chest" id="coChest" placeholder="21"></div>
+        <div class="aoud-form-group"><label>Waist</label><input type="text" name="waist" id="coWaist" placeholder="20"></div>
+        <div class="aoud-form-group"><label>Sleeves</label><input type="text" name="sleeves" id="coSleeves" placeholder="20"></div>
+        <div class="aoud-form-group"><label>Hip</label><input type="text" name="hip" id="coHip" placeholder="23"></div>
+        <div class="aoud-form-group"><label>Daman</label><input type="text" name="daman" id="coDaman" placeholder="25"></div>
+        <div class="aoud-form-group"><label>Shirt Length</label><input type="text" name="shirt_length" id="coShirtLength" placeholder="46"></div>
+      </div>
+      <h4 class="mkb-measure-subhead">2. Trouser / Bottom Measurements (Inches)</h4>
+      <div class="mkb-measure-inputs-grid">
+        <div class="aoud-form-group"><label>Belt (Lastic)</label><input type="text" name="belt_lastic" id="coBelt" placeholder="24"></div>
+        <div class="aoud-form-group"><label>Fly</label><input type="text" name="fly" id="coFly" placeholder="14"></div>
+        <div class="aoud-form-group"><label>Thigh</label><input type="text" name="thigh" id="coThigh" placeholder="12"></div>
+        <div class="aoud-form-group"><label>Bottom</label><input type="text" name="bottom" id="coBottom" placeholder="6.5"></div>
+        <div class="aoud-form-group"><label>Length</label><input type="text" name="trouser_length" id="coTrLength" placeholder="39"></div>
+        <div class="aoud-form-group"><label>Lastic Style</label><select name="lastic_style" id="coLasticStyle"><option>Half</option><option>Full</option><option>Drawstring / Belt</option></select></div>
+      </div>
+      <div class="aoud-form-group"><label>Embroidery, Neckline &amp; Tailoring Notes</label><textarea name="customization_notes" rows="3"></textarea></div>
+    </div>
+    <div class="mkb-form-section">
+      <div class="mkb-step-heading"><span class="mkb-step-num">3</span><div><h3>Your Contact &amp; Delivery Details</h3></div></div>
+      <div class="aoud-form-row"><div class="aoud-form-group"><label>Full Name *</label><input type="text" name="customer_name" required></div><div class="aoud-form-group"><label>WhatsApp / Phone *</label><input type="tel" name="customer_phone" required></div></div>
+      <div class="aoud-form-row"><div class="aoud-form-group"><label>City *</label><input type="text" name="customer_city" required></div><div class="aoud-form-group"><label>Email (Optional)</label><input type="email" name="customer_email"></div></div>
+      <div class="aoud-form-group"><label>Delivery Address</label><input type="text" name="customer_address"></div>
+      <button type="submit" class="aoud-btn aoud-btn-black aoud-btn-full"><i class="las la-check-circle"></i> Submit Bespoke Custom Order Request</button>
+    </div>
+  </form>
+  <aside class="mkb-custom-sidebar"><div class="mkb-sidebar-card">${renderWhatsAppCards(store)}</div></aside>
+</div></div></section>`;
+  res.send(pageShell(req, res, { title: 'Customize Your Order', currentPath: '/custom-order', content }));
+});
+
+app.post(['/custom-order', '/custom-order.php'], customUpload.single('reference_image_file'), (req, res) => {
+  const store = loadStore();
+  const b = req.body;
+  const prod = b.product_id ? store.products.find(p => p.id === Number(b.product_id)) : null;
+  let refImg = b.reference_image || (prod ? prod.main_image : '');
+  if (req.file) refImg = 'uploads/custom-orders/' + req.file.filename;
+
+  const id = nextId(store.custom_orders);
+  const refNo = 'MKB-CUST-' + (1000 + id);
+  const co = {
+    id, reference_number: refNo, product_id: prod ? prod.id : null, product_title: prod ? prod.title : '',
+    category_name: b.category_name || 'Formals (Made to Order)',
+    customer_name: String(b.customer_name || '').trim(), customer_email: String(b.customer_email || '').trim(),
+    customer_phone: String(b.customer_phone || '').trim(), customer_city: String(b.customer_city || '').trim(),
+    customer_address: String(b.customer_address || '').trim(), base_size: b.base_size || 'Custom',
+    shoulder: b.shoulder || '', arm_hole: b.arm_hole || '', chest: b.chest || '', waist: b.waist || '',
+    sleeves: b.sleeves || '', hip: b.hip || '', daman: b.daman || '', shirt_length: b.shirt_length || '',
+    belt_lastic: b.belt_lastic || '', fly: b.fly || '', thigh: b.thigh || '', bottom: b.bottom || '',
+    trouser_length: b.trouser_length || '', lastic_style: b.lastic_style || 'Half',
+    fabric_preference: b.fabric_preference || '', color_preference: b.color_preference || '',
+    event_date: b.event_date || '', budget_range: b.budget_range || '',
+    customization_notes: b.customization_notes || '', reference_image: refImg,
+    quoted_price: null, status: 'Pending Review', admin_notes: '', created_at: new Date().toISOString()
+  };
+  store.custom_orders.push(co);
+  saveStore();
+
+  const waIntl = normalizeWaPhone(store.settings.whatsapp_1);
+  const waMsg = encodeURIComponent(`Assalam-o-Alaikum StyleStudioByMKB! I submitted Custom Order #${co.reference_number} (${co.category_name}). Shirt: Shoulder ${co.shoulder}", Chest ${co.chest}", Waist ${co.waist}", Sleeves ${co.sleeves}". Trouser: Belt ${co.belt_lastic}", Length ${co.trouser_length}".`);
+  const content = `<section class="aoud-section"><div class="aoud-container"><div class="aoud-order-confirmation-card">
+    <img src="/assets/images/logo.png" alt="Style Studio by MKB" class="mkb-receipt-logo">
+    <div class="confirm-icon"><i class="las la-cut"></i></div>
+    <h2>Thank You, ${esc(co.customer_name)}!</h2>
+    <p>Your bespoke request <strong>${esc(co.reference_number)}</strong> has been received.</p>
+    <div class="confirm-meta-grid"><div><span>Reference #</span><strong>${esc(co.reference_number)}</strong></div><div><span>Category</span><strong>${esc(co.category_name)}</strong></div><div><span>Status</span><strong>${esc(co.status)}</strong></div><div><span>City</span><strong>${esc(co.customer_city)}</strong></div></div>
+    <div class="confirm-actions">
+      <a href="https://wa.me/${esc(waIntl)}?text=${waMsg}" target="_blank" rel="noopener" class="aoud-btn mkb-btn-wa"><i class="lab la-whatsapp"></i> Send Measurements on WhatsApp</a>
+      <a href="/track-order?order=${encodeURIComponent(co.reference_number)}" class="aoud-btn aoud-btn-black">Track Custom Order</a>
+      <button type="button" onclick="window.print()" class="aoud-btn aoud-btn-outline"><i class="las la-print"></i> Print Slip</button>
+    </div>
+  </div></div></section>`;
+  res.send(pageShell(req, res, { title: 'Custom Order Submitted', currentPath: '/custom-order', content }));
+});
+
+app.get(['/cart', '/cart.php'], (req, res) => {
+  const store = loadStore();
+  const cart = getCart(req, res);
+  const { items, subtotal } = cartTotals(cart);
+  const ship = Number(store.settings.shipping_fee || 0);
+  const total = subtotal + (subtotal > 0 ? ship : 0);
+  const content = `
+<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>Shopping Bag</span></div><h1 class="aoud-page-title">Your Shopping Bag</h1></div></section>
+<section class="aoud-section"><div class="aoud-container">
+  ${items.length === 0 ? `<div class="aoud-empty-state"><i class="las la-shopping-bag"></i><h3>Your shopping bag is currently empty</h3><a href="/shop" class="aoud-btn aoud-btn-black">Continue Shopping</a></div>` : `
+  <div class="aoud-cart-page-grid">
+    <div class="aoud-cart-table-wrap">
+      <table class="aoud-cart-table"><thead><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Subtotal</th><th></th></tr></thead><tbody>
+      ${items.map(it => `<tr>
+        <td class="cart-prod-cell"><a href="${esc(it.url)}" class="cart-prod-img"><img src="${esc(it.image)}" alt=""></a><div class="cart-prod-meta"><h4><a href="${esc(it.url)}">${esc(it.title)}</a></h4><span class="cart-meta-tag">Size: <strong>${esc(it.size)}</strong></span>${it.customMeasurements ? `<div class="mkb-custom-note-line">${esc(it.customMeasurements)}</div>` : ''}</div></td>
+        <td>${formatPrice(it.price, store)}</td>
+        <td><form method="POST" action="/cart/update"><input type="hidden" name="cartKey" value="${esc(it.cartKey)}"><div class="aoud-qty-box small"><button type="submit" name="quantity" value="${Math.max(0, it.quantity - 1)}">-</button><input type="number" value="${it.quantity}" readonly><button type="submit" name="quantity" value="${it.quantity + 1}">+</button></div></form></td>
+        <td><strong>${formatPrice(it.price * it.quantity, store)}</strong></td>
+        <td><form method="POST" action="/cart/remove"><input type="hidden" name="cartKey" value="${esc(it.cartKey)}"><button type="submit" class="cart-remove-btn"><i class="las la-trash"></i></button></form></td>
+      </tr>`).join('')}
+      </tbody></table>
+      <div class="aoud-cart-bottom-bar"><a href="/shop" class="aoud-btn aoud-btn-outline">&larr; Continue Shopping</a><form method="POST" action="/cart/clear"><button type="submit" class="aoud-text-btn">Clear Shopping Bag</button></form></div>
+    </div>
+    <div class="aoud-cart-summary-card"><h3>Order Summary</h3><div class="summary-line"><span>Subtotal</span><strong>${formatPrice(subtotal, store)}</strong></div><div class="summary-line"><span>Shipping</span><span>${ship > 0 ? formatPrice(ship, store) : 'Complimentary (Free)'}</span></div><div class="summary-line total"><span>Total</span><strong>${formatPrice(total, store)}</strong></div><a href="/checkout" class="aoud-btn aoud-btn-black aoud-btn-full">Proceed to Checkout &rarr;</a></div>
+  </div>`}
+</div></section>`;
+  res.send(pageShell(req, res, { title: 'Shopping Bag', currentPath: '/cart', content }));
+});
+
+app.post('/cart/update', (req, res) => {
+  const cart = getCart(req, res);
+  const k = req.body.cartKey;
+  const q = Number(req.body.quantity || 0);
+  if (cart[k]) { if (q <= 0) delete cart[k]; else cart[k].quantity = q; }
+  res.redirect('/cart');
+});
+app.post('/cart/remove', (req, res) => { delete getCart(req, res)[req.body.cartKey]; res.redirect('/cart'); });
+app.post('/cart/clear', (req, res) => { carts.set(getSessionId(req, res), {}); res.redirect('/cart'); });
+
+app.get(['/checkout', '/checkout.php'], (req, res) => {
+  const store = loadStore();
+  const { items, subtotal } = cartTotals(getCart(req, res));
+  const ship = Number(store.settings.shipping_fee || 0);
+  const total = subtotal + (subtotal > 0 ? ship : 0);
+  const content = `
+<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>Checkout</span></div><h1 class="aoud-page-title">Secure Checkout</h1></div></section>
+<section class="aoud-section"><div class="aoud-container">
+  ${items.length === 0 ? `<div class="aoud-empty-state"><i class="las la-shopping-bag"></i><h3>Your bag is empty</h3><a href="/shop" class="aoud-btn aoud-btn-black">Explore Collections</a></div>` : `
+  <form method="POST" action="/checkout" class="aoud-checkout-grid">
+    <div class="aoud-checkout-form-col">
+      <h3>Billing &amp; Shipping Information</h3>
+      <div class="aoud-form-row"><div class="aoud-form-group"><label>Full Name *</label><input type="text" name="customer_name" required></div><div class="aoud-form-group"><label>Phone / WhatsApp *</label><input type="tel" name="customer_phone" required></div></div>
+      <div class="aoud-form-group"><label>Email (Optional)</label><input type="email" name="customer_email"></div>
+      <div class="aoud-form-group"><label>Complete Street Address *</label><input type="text" name="customer_address" required></div>
+      <div class="aoud-form-row"><div class="aoud-form-group"><label>City *</label><input type="text" name="customer_city" required></div><div class="aoud-form-group"><label>Postal Code</label><input type="text" name="customer_postal"></div></div>
+      <div class="aoud-form-group"><label>Tailoring / Delivery Notes</label><textarea name="customer_notes" rows="3"></textarea></div>
+      <h3 class="mt-30">Payment Method</h3>
+      <div class="aoud-payment-options">
+        <label class="aoud-payment-card"><input type="radio" name="payment_method" value="Cash on Delivery (COD)" checked><div class="payment-card-body"><strong>Cash on Delivery (COD)</strong><p>Pay in cash at your doorstep.</p></div></label>
+        <label class="aoud-payment-card"><input type="radio" name="payment_method" value="Bank Transfer / IBFT"><div class="payment-card-body"><strong>Direct Bank Transfer / Raast</strong><p>Our Boutique WhatsApp team will share bank details.</p></div></label>
+      </div>
+    </div>
+    <div class="aoud-checkout-summary-col"><div class="aoud-cart-summary-card">
+      <h3>Your Order</h3>
+      <div class="checkout-items-preview">${items.map(it => `<div class="checkout-item-line"><div class="chk-item-left"><img src="${esc(it.image)}" alt=""><div><h5>${esc(it.title)}</h5><span>Size: ${esc(it.size)} &times; ${it.quantity}</span></div></div><strong>${formatPrice(it.price * it.quantity, store)}</strong></div>`).join('')}</div>
+      <div class="summary-line"><span>Subtotal</span><strong>${formatPrice(subtotal, store)}</strong></div>
+      <div class="summary-line"><span>Shipping</span><span>${ship > 0 ? formatPrice(ship, store) : 'Free Nationwide Shipping'}</span></div>
+      <div class="summary-line total"><span>Total</span><strong>${formatPrice(total, store)}</strong></div>
+      <button type="submit" class="aoud-btn aoud-btn-black aoud-btn-full">Complete Order &mdash; ${formatPrice(total, store)}</button>
+    </div></div>
+  </form>`}
+</div></section>`;
+  res.send(pageShell(req, res, { title: 'Secure Checkout', currentPath: '/checkout', content }));
+});
+
+app.post(['/checkout', '/checkout.php'], (req, res) => {
+  const store = loadStore();
+  const cart = getCart(req, res);
+  const { items, subtotal } = cartTotals(cart);
+  if (!items.length) return res.redirect('/cart');
+  const ship = Number(store.settings.shipping_fee || 0);
+  const total = subtotal + ship;
+  const id = nextId(store.orders);
+  const ordNo = 'MKB-' + (1000 + id);
+  const order = {
+    id, order_number: ordNo,
+    customer_name: String(req.body.customer_name || '').trim(),
+    customer_email: String(req.body.customer_email || '').trim(),
+    customer_phone: String(req.body.customer_phone || '').trim(),
+    customer_address: String(req.body.customer_address || '').trim(),
+    customer_city: String(req.body.customer_city || '').trim(),
+    customer_postal: String(req.body.customer_postal || '').trim(),
+    payment_method: req.body.payment_method || 'Cash on Delivery (COD)',
+    subtotal, shipping_fee: ship, total_amount: total,
+    order_status: 'Pending', payment_status: 'Unpaid',
+    customer_notes: String(req.body.customer_notes || '').trim(), admin_notes: '',
+    created_at: new Date().toISOString(),
+    items: items.map(it => ({
+      product_id: it.productId, product_title: it.title, product_sku: it.sku, product_image: it.image,
+      size: it.size, custom_measurements: it.customMeasurements || '', price: it.price, quantity: it.quantity, line_total: it.price * it.quantity
+    }))
+  };
+  store.orders.push(order);
+  saveStore();
+  carts.set(getSessionId(req, res), {});
+
+  const waIntl = normalizeWaPhone(store.settings.whatsapp_1);
+  const waMsg = encodeURIComponent(`Assalam-o-Alaikum StyleStudioByMKB! I placed Order #${ordNo} (${formatPrice(total, store)}). Please confirm.`);
+  const content = `<section class="aoud-section"><div class="aoud-container"><div class="aoud-order-confirmation-card">
+    <img src="/assets/images/logo.png" alt="Style Studio by MKB" class="mkb-receipt-logo">
+    <div class="confirm-icon"><i class="las la-check-circle"></i></div>
+    <h2>Order Successfully Placed!</h2>
+    <p>Your order <strong>${esc(ordNo)}</strong> has been received.</p>
+    <div class="confirm-meta-grid"><div><span>Order #</span><strong>${esc(ordNo)}</strong></div><div><span>Payment</span><strong>${esc(order.payment_method)}</strong></div><div><span>City</span><strong>${esc(order.customer_city)}</strong></div><div><span>Total</span><strong>${formatPrice(total, store)}</strong></div></div>
+    <div class="confirm-actions">
+      <a href="/track-order?order=${encodeURIComponent(ordNo)}" class="aoud-btn aoud-btn-black">Track Order Status</a>
+      <a href="https://wa.me/${esc(waIntl)}?text=${waMsg}" target="_blank" rel="noopener" class="aoud-btn mkb-btn-wa"><i class="lab la-whatsapp"></i> Confirm on WhatsApp</a>
+      <button type="button" onclick="window.print()" class="aoud-btn aoud-btn-outline"><i class="las la-print"></i> Print Invoice</button>
+    </div>
+  </div></div></section>`;
+  res.send(pageShell(req, res, { title: `Order Confirmed — ${ordNo}`, currentPath: '/checkout', content }));
+});
+
+app.get(['/track-order', '/track-order.php'], (req, res) => {
+  const store = loadStore();
+  const q = String(req.query.order || '').trim();
+  let resultHtml = '';
+  if (q) {
+    const ql = q.toLowerCase();
+    const ord = store.orders.find(o => o.order_number.toLowerCase() === ql || o.customer_phone.toLowerCase() === ql);
+    const co = !ord ? store.custom_orders.find(c => c.reference_number.toLowerCase() === ql || c.customer_phone.toLowerCase() === ql) : null;
+    if (ord) {
+      const steps = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered'];
+      const idx = Math.max(0, steps.indexOf(ord.order_status));
+      resultHtml = `<div class="aoud-track-result"><div class="track-header-row"><div><span class="track-label">Order #</span><h3>${esc(ord.order_number)}</h3></div><div><span class="track-label">Status</span><strong>${esc(ord.order_status)}</strong></div><div><span class="track-label">Total</span><strong>${formatPrice(ord.total_amount, store)}</strong></div></div><div class="aoud-status-stepper">${steps.map((s, i) => `<div class="step-item ${i <= idx ? 'completed' : ''}"><div class="step-circle">${i + 1}</div><span>${s}</span></div>`).join('')}</div></div>`;
+    } else if (co) {
+      const steps = ['Pending Review', 'Quoted', 'In Stitching', 'Ready', 'Shipped', 'Delivered'];
+      const idx = Math.max(0, steps.indexOf(co.status));
+      resultHtml = `<div class="aoud-track-result"><div class="track-header-row"><div><span class="track-label">Custom Ref</span><h3>${esc(co.reference_number)}</h3></div><div><span class="track-label">Status</span><strong>${esc(co.status)}</strong></div><div><span class="track-label">Quote</span><strong>${co.quoted_price ? formatPrice(co.quoted_price, store) : 'Pending'}</strong></div></div><div class="aoud-status-stepper">${steps.map((s, i) => `<div class="step-item ${i <= idx ? 'completed' : ''}"><div class="step-circle">${i + 1}</div><span>${s}</span></div>`).join('')}</div></div>`;
+    } else {
+      resultHtml = `<div class="aoud-alert-error mt-20">No order found matching "${esc(q)}". Try MKB-1001, MKB-CUST-1001, or your phone number.</div>`;
+    }
+  }
+  const content = `<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>Track My Order</span></div><h1 class="aoud-page-title">Track Your Order</h1><p class="aoud-page-subtitle">Enter your Order Number (MKB-1001), Custom Order Ref (MKB-CUST-1001), or Phone Number.</p></div></section><section class="aoud-section"><div class="aoud-container aoud-narrow-container"><div class="aoud-track-box"><form method="GET" action="/track-order" class="aoud-track-form"><input type="text" name="order" placeholder="Enter Order # (MKB-1001 / MKB-CUST-1001) or Phone" value="${esc(q)}" required><button type="submit" class="aoud-btn aoud-btn-black">Track Order</button></form>${resultHtml}</div></div></section>`;
+  res.send(pageShell(req, res, { title: 'Track My Order', currentPath: '/track-order', content }));
+});
+
+// =========================================================================
+// STOREFRONT JSON API (/api/cart, /api/cart.php)
+// =========================================================================
+
+function buildCartJson(cart, store, msg = '') {
+  const { items, count, subtotal } = cartTotals(cart);
+  return {
+    success: true, message: msg, cartCount: count, subtotal: formatPrice(subtotal, store),
+    items: items.map(i => ({ ...i, formattedPrice: formatPrice(i.price, store) }))
+  };
+}
+
+app.all(['/api/cart', '/api/cart.php'], multer().none(), (req, res) => {
+  const store = loadStore();
+  const cart = getCart(req, res);
+  const action = req.body.action || req.query.action || 'get';
+
+  if (action === 'get') return res.json(buildCartJson(cart, store));
+  if (action === 'add') {
+    const id = Number(req.body.productId || req.body.product_id || 0);
+    const p = store.products.find(x => x.id === id && x.status === 'active');
+    if (!p) return res.json({ success: false, message: 'Product not found.' });
+    const size = String(req.body.size || 'Medium').trim();
+    const qty = Math.max(1, Number(req.body.quantity || 1));
+    const custom = String(req.body.customMeasurements || '').trim();
+    const key = custom ? `${id}_${size}_${crypto.createHash('md5').update(custom).digest('hex').slice(0, 8)}` : `${id}_${size}`;
+    if (cart[key]) cart[key].quantity += qty;
+    else cart[key] = { cartKey: key, productId: id, title: p.title, sku: p.sku, image: asset(p.main_image), url: `/product/${id}`, size, customMeasurements: custom, price: getEffectivePrice(p), quantity: qty };
+    return res.json(buildCartJson(cart, store, `${p.title} added to your shopping bag!`));
+  }
+  if (action === 'update') {
+    const k = req.body.cartKey;
+    const q = Number(req.body.quantity || 0);
+    if (cart[k]) { if (q <= 0) delete cart[k]; else cart[k].quantity = q; }
+    return res.json(buildCartJson(cart, store, 'Shopping bag updated.'));
+  }
+  if (action === 'remove') {
+    delete cart[req.body.cartKey];
+    return res.json(buildCartJson(cart, store, 'Item removed.'));
+  }
+  if (action === 'search') {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const rows = store.products.filter(p => p.status === 'active' && (!q || [p.title, p.sku, p.color, p.fabric].some(v => String(v || '').toLowerCase().includes(q)))).slice(0, 8);
+    return res.json({
+      success: true,
+      results: rows.map(p => ({ id: p.id, title: p.title, category: store.categories.find(c => c.id === p.category_id)?.name || '', price: formatPrice(getEffectivePrice(p), store), image: asset(p.main_image), url: `/product/${p.id}` }))
+    });
+  }
+  if (action === 'newsletter') {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (!email.includes('@')) return res.json({ success: false, message: 'Please enter a valid email address.' });
+    if (!store.subscribers.includes(email)) { store.subscribers.push(email); saveStore(); }
+    return res.json({ success: true, message: 'Thank you for joining StyleStudioByMKB! Enjoy 15% off your first order.' });
+  }
+  return res.json({ success: false, message: 'Unknown action' });
+});
+
+// =========================================================================
+// ADMIN PANEL ROUTES
+// =========================================================================
+
+app.get(['/admin/login', '/admin/login.php'], (req, res) => {
+  if (req.signedCookies.mkb_admin === 'ok') return res.redirect('/admin');
+  res.send(renderAdminLogin());
+});
+
+app.post(['/admin/login', '/admin/login.php'], (req, res) => {
+  const store = loadStore();
+  const user = String(req.body.username || '').trim();
+  const pass = String(req.body.password || '');
+  const admin = store.admins.find(a => a.username === user && a.password_hash === hashPassword(pass));
+  if (!admin) return res.send(renderAdminLogin('Invalid username or password.'));
+  res.cookie('mkb_admin', 'ok', { signed: true, httpOnly: true, maxAge: 1000 * 60 * 60 * 8 });
+  res.redirect('/admin');
+});
+
+app.get(['/admin/logout', '/admin/logout.php'], (_req, res) => {
+  res.clearCookie('mkb_admin');
+  res.redirect('/admin/login');
+});
+
+app.get(['/admin', '/admin/index.php'], requireAdmin, (_req, res) => {
+  const store = loadStore();
+  res.send(renderAdminLayout({ title: 'Store Overview & Dashboard', active: 'dashboard', store, content: renderDashboard(store) }));
+});
+
+app.get(['/admin/products', '/admin/products.php'], requireAdmin, (req, res) => {
+  const store = loadStore();
+  const editProd = req.query.edit ? store.products.find(p => p.id === Number(req.query.edit)) : null;
+  const showForm = req.query.action === 'new' || Boolean(editProd);
+  res.send(renderAdminLayout({ title: 'Products & Catalog Management', active: 'products', store, flash: req.query.msg, content: renderProductsAdmin(store, editProd, showForm) }));
+});
+
+app.post('/admin/products/save', requireAdmin, productUpload.single('main_image'), (req, res) => {
+  const store = loadStore();
+  const b = req.body;
+  const id = Number(b.id || 0);
+  const existing = id > 0 ? store.products.find(p => p.id === id) : null;
+  const faqQs = Array.isArray(b.faq_q) ? b.faq_q : (b.faq_q ? [b.faq_q] : []);
+  const faqAs = Array.isArray(b.faq_a) ? b.faq_a : (b.faq_a ? [b.faq_a] : []);
+  const faqs = [];
+  for (let i = 0; i < Math.min(faqQs.length, faqAs.length); i++) {
+    const q = String(faqQs[i] || '').trim();
+    const a = String(faqAs[i] || '').trim();
+    if (q && a) faqs.push({ question: q, answer: a });
+  }
+  const mainImg = req.file ? ('uploads/products/' + req.file.filename) : (b.existing_main_image || 'uploads/products/mkb-magenta-gharara.jpg');
+  const price = Number(b.price || 0);
+  const salePrice = b.sale_price ? Number(b.sale_price) : null;
+  const prodObj = {
+    id: existing ? existing.id : nextId(store.products),
+    title: String(b.title || '').trim(),
+    slug: slugify(b.title),
+    sku: String(b.sku || '').trim(),
+    category_id: Number(b.category_id || 1),
+    price,
+    sale_price: salePrice,
+    stock: Math.max(0, Number(b.stock || 10)),
+    sizes: String(b.sizes || 'Small,Medium,Large,XL,XXL').trim(),
+    fabric: String(b.fabric || '').trim(),
+    color: String(b.color || '').trim(),
+    short_description: String(b.short_description || '').trim(),
+    description: String(b.description || '').trim(),
+    main_image: mainImg,
+    gallery_images: existing ? Array.from(new Set([mainImg, ...(existing.gallery_images || [])])) : [mainImg],
+    faqs,
+    is_best_seller: Boolean(b.is_best_seller),
+    is_new_arrival: Boolean(b.is_new_arrival),
+    is_sale: Boolean(b.is_sale) || Boolean(salePrice && salePrice < price),
+    is_made_to_order: Boolean(b.is_made_to_order),
+    allow_custom_size: Boolean(b.allow_custom_size),
+    rating: existing ? existing.rating : 5,
+    status: 'active'
+  };
+  if (existing) Object.assign(existing, prodObj);
+  else store.products.push(prodObj);
+  saveStore();
+  res.redirect('/admin/products?msg=' + encodeURIComponent(existing ? 'Product & FAQs updated.' : 'Product & FAQs published.'));
+});
+
+app.post('/admin/products/delete/:id', requireAdmin, (req, res) => {
+  const store = loadStore();
+  store.products = store.products.filter(p => p.id !== Number(req.params.id));
+  saveStore();
+  res.redirect('/admin/products?msg=' + encodeURIComponent('Product deleted.'));
+});
+
+app.get(['/admin/orders', '/admin/orders.php'], requireAdmin, (req, res) => {
+  const store = loadStore();
+  const viewOrd = req.query.view ? store.orders.find(o => o.id === Number(req.query.view)) : null;
+  res.send(renderAdminLayout({ title: 'Order Management', active: 'orders', store, flash: req.query.msg, content: renderOrdersAdmin(store, viewOrd) }));
+});
+
+app.post('/admin/orders/update/:id', requireAdmin, (req, res) => {
+  const store = loadStore();
+  const ord = store.orders.find(o => o.id === Number(req.params.id));
+  if (ord) {
+    ord.order_status = req.body.order_status || ord.order_status;
+    ord.payment_status = req.body.payment_status || ord.payment_status;
+    ord.admin_notes = String(req.body.admin_notes || '').trim();
+    saveStore();
+  }
+  res.redirect(`/admin/orders?view=${req.params.id}&msg=` + encodeURIComponent('Order updated.'));
+});
+
+app.get(['/admin/custom-orders', '/admin/custom-orders.php'], requireAdmin, (req, res) => {
+  const store = loadStore();
+  const viewCo = req.query.view ? store.custom_orders.find(c => c.id === Number(req.query.view)) : null;
+  res.send(renderAdminLayout({ title: 'Custom / Bespoke Orders', active: 'custom', store, flash: req.query.msg, content: renderCustomOrdersAdmin(store, viewCo) }));
+});
+
+app.post('/admin/custom-orders/update/:id', requireAdmin, (req, res) => {
+  const store = loadStore();
+  const co = store.custom_orders.find(c => c.id === Number(req.params.id));
+  if (co) {
+    co.status = req.body.status || co.status;
+    co.quoted_price = req.body.quoted_price ? Number(req.body.quoted_price) : null;
+    co.admin_notes = String(req.body.admin_notes || '').trim();
+    saveStore();
+  }
+  res.redirect(`/admin/custom-orders?view=${req.params.id}&msg=` + encodeURIComponent('Custom order updated.'));
+});
+
+app.get(['/admin/settings', '/admin/settings.php'], requireAdmin, (req, res) => {
+  const store = loadStore();
+  res.send(renderAdminLayout({ title: 'Categories & Store Settings', active: 'settings', store, flash: req.query.msg, content: renderSettingsAdmin(store) }));
+});
+
+app.post('/admin/settings/save', requireAdmin, (req, res) => {
+  const store = loadStore();
+  ['site_name', 'shipping_fee', 'whatsapp_1', 'whatsapp_1_label', 'phone', 'hero_title', 'address'].forEach(k => {
+    if (req.body[k] !== undefined) store.settings[k] = String(req.body[k]).trim();
+  });
+  saveStore();
+  res.redirect('/admin/settings?msg=' + encodeURIComponent('Settings saved.'));
+});
+
+app.post('/admin/settings/add-category', requireAdmin, (req, res) => {
+  const store = loadStore();
+  const name = String(req.body.name || '').trim();
+  if (name) {
+    store.categories.push({
+      id: nextId(store.categories), name, slug: slugify(name),
+      subtitle: String(req.body.subtitle || '').trim(), button_text: 'Shop Now',
+      image: 'uploads/products/mkb-magenta-gharara.jpg', is_featured: false,
+      is_made_to_order: Boolean(req.body.is_made_to_order), sort_order: store.categories.length + 1
+    });
+    saveStore();
+  }
+  res.redirect('/admin/settings?msg=' + encodeURIComponent('Category added.'));
+});
+
+app.post('/admin/settings/delete-category/:id', requireAdmin, (req, res) => {
+  const store = loadStore();
+  store.categories = store.categories.filter(c => c.id !== Number(req.params.id));
+  saveStore();
+  res.redirect('/admin/settings?msg=' + encodeURIComponent('Category deleted.'));
+});
+
+app.listen(PORT, () => {
+  loadStore();
+  console.log(`StyleStudioByMKB live on port ${PORT}`);
+});

@@ -5061,3 +5061,9 @@ body {
         border-radius: 12px;
     }
 }
+
+
+/* v4.4 UX Fix: Keep floating WhatsApp button below Cart Drawer, Mobile Drawer & Modals */
+.mkb-wa-floating-wrap {
+    z-index: 1090;
+}

@@ -4037,494 +4037,516 @@ html, body {
 
 
 /* ==========================================================================
-   v4.0 — Royal Rose Pink, Berry Magenta & Strong Luxe Gold Feminine Theme
-   (Lulusar-Inspired Modern Editorial Color Palette)
+   v5.0 — Logo-Matched Quiet Luxury Editorial Palette
+   Obsidian Charcoal (#161616) • Crisp White (#ffffff) • Warm Alabaster (#f8f7f4)
+   • Subtle Champagne Stone (#9c8663) — Dresses Always Center of Attention
    ========================================================================== */
 
 :root {
-    --mkb-rose-deep: #6b0f3b;
-    --mkb-rose-primary: #a21655;
-    --mkb-rose-bright: #d62872;
-    --mkb-rose-soft: #fff4f8;
-    --mkb-rose-tint: #fce7f1;
-    --mkb-gold: #c99228;
-    --mkb-gold-bright: #eab949;
-    --mkb-gold-soft: #fdf6e4;
-    --mkb-plum-ink: #2d0a1c;
-    --mkb-muted-rose: #73485c;
-    --mkb-border-gold: #ecd7b4;
-    --mkb-border-rose: #f3d2e1;
+    --aoud-gold: #b09567;
+    --mkb-ink: #161616;
+    --mkb-ink-soft: #2e2c2a;
+    --mkb-muted: #66615b;
+    --mkb-canvas: #ffffff;
+    --mkb-alabaster: #f8f7f4;
+    --mkb-stone: #f2efe9;
+    --mkb-border: #e8e4dc;
+    --mkb-border-strong: #d8d1c5;
+    --mkb-accent: #9c8663;
+    --mkb-accent-soft: #f5f1ea;
+    /* Keep legacy variable aliases mapped to quiet neutral palette */
+    --mkb-rose-deep: var(--mkb-ink);
+    --mkb-rose-primary: var(--mkb-ink-soft);
+    --mkb-rose-bright: var(--mkb-accent);
+    --mkb-rose-soft: var(--mkb-alabaster);
+    --mkb-rose-tint: var(--mkb-stone);
+    --mkb-gold: var(--mkb-accent);
+    --mkb-gold-bright: #b89f74;
+    --mkb-gold-soft: var(--mkb-accent-soft);
+    --mkb-plum-ink: var(--mkb-ink);
+    --mkb-muted-rose: var(--mkb-muted);
+    --mkb-border-gold: var(--mkb-border);
+    --mkb-border-rose: var(--mkb-border);
 }
 
 body {
-    color: var(--mkb-plum-ink);
-    background-color: #ffffff;
+    color: var(--mkb-ink);
+    background-color: var(--mkb-canvas);
 }
 
-/* Shimmering Royal Berry & Gold Announcement Bar */
+/* Minimal Editorial Obsidian Announcement Bar (Matches Logo Ink) */
 .mkb-announcement-bar {
-    background: linear-gradient(90deg, #52092b 0%, #9d174d 48%, #c99228 100%);
-    color: #fffbeb;
-    font-weight: 600;
-    letter-spacing: 1.3px;
+    background: #161616;
+    color: #f4f1ec;
+    font-weight: 500;
+    letter-spacing: 1.4px;
 }
 
-/* Header & All-Categories Menu in Soft Rose & Gold */
+/* Crisp Pure White Header & All-Categories Menu */
 .mkb-header-v2 {
     background: rgba(255, 255, 255, 0.98);
-    border-bottom: 1.5px solid var(--mkb-border-gold);
+    border-bottom: 1px solid var(--mkb-border);
 }
 
 .mkb-header-desktop-link {
-    border-color: var(--mkb-border-gold);
-    color: var(--mkb-rose-deep);
-    background: var(--mkb-gold-soft);
+    border-color: var(--mkb-border);
+    color: var(--mkb-ink);
+    background: var(--mkb-alabaster);
 }
 
 .mkb-header-desktop-link:hover,
 .mkb-header-desktop-link.active {
-    background: linear-gradient(135deg, var(--mkb-rose-primary), var(--mkb-rose-bright));
-    border-color: var(--mkb-rose-primary);
+    background: var(--mkb-ink);
+    border-color: var(--mkb-ink);
     color: #ffffff;
 }
 
 .aoud-action-icon {
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
 }
 
 .aoud-action-icon:hover {
-    background: var(--mkb-rose-tint);
-    color: var(--mkb-rose-primary);
+    background: var(--mkb-stone);
+    color: var(--mkb-ink);
 }
 
 .aoud-cart-badge {
-    background: linear-gradient(135deg, var(--mkb-rose-primary), var(--mkb-gold));
+    background: var(--mkb-ink);
     color: #ffffff;
 }
 
 .mkb-category-main-nav {
-    background: linear-gradient(180deg, #fff6fa 0%, #fef1f6 100%);
-    border-top: 1px solid #f7dce8;
+    background: #ffffff;
+    border-top: 1px solid #efece6;
 }
 
 .mkb-cat-nav-link {
-    color: #4a122c;
-    font-weight: 600;
+    color: #2b2927;
+    font-weight: 500;
 }
 
 .mkb-cat-nav-link:hover {
-    background: #f9d8e7;
-    color: var(--mkb-rose-deep);
+    background: var(--mkb-stone);
+    color: var(--mkb-ink);
 }
 
 .mkb-cat-nav-link.active {
-    background: linear-gradient(135deg, #9d174d 0%, #c99228 100%);
+    background: var(--mkb-ink);
     color: #ffffff;
-    box-shadow: 0 4px 12px rgba(157, 23, 77, 0.25);
+    box-shadow: 0 3px 10px rgba(22, 22, 22, 0.14);
 }
 
-/* Editorial Hero Section — Warm Blush & Gold Luxury */
+/* Legacy Hero Classes (Neutral Fallback) */
 .aoud-hero-section {
-    background: linear-gradient(135deg, #fff4f8 0%, #fdf6ea 52%, #fce7f3 100%);
+    background: var(--mkb-alabaster);
     padding: 28px 0 44px;
-    border-bottom: 1px solid var(--mkb-border-gold);
+    border-bottom: 1px solid var(--mkb-border);
 }
 
 .aoud-hero-eyebrow {
-    background: linear-gradient(90deg, #fdf3dc, #fce7f3);
-    color: var(--mkb-rose-primary);
-    border: 1px solid var(--mkb-gold);
+    background: var(--mkb-accent-soft);
+    color: var(--mkb-ink-soft);
+    border: 1px solid var(--mkb-border-strong);
     padding: 5px 14px;
     border-radius: 999px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .aoud-hero-heading {
     font-family: 'Playfair Display', Georgia, serif;
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
 }
 
 .aoud-hero-subtext {
-    color: var(--mkb-muted-rose);
+    color: var(--mkb-muted);
 }
 
 .aoud-hero-right {
-    border: 2px solid var(--mkb-gold);
-    box-shadow: 0 18px 42px rgba(157, 23, 77, 0.16);
+    border: 1px solid var(--mkb-border);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.08);
 }
 
 .aoud-hero-overlay {
-    background: linear-gradient(to top, rgba(82, 9, 43, 0.78) 0%, rgba(157, 23, 77, 0.12) 55%);
+    background: linear-gradient(to top, rgba(16, 16, 16, 0.72) 0%, rgba(16, 16, 16, 0.08) 55%);
 }
 
 .aoud-hero-view-btn {
-    background: linear-gradient(135deg, #c99228, #eab949);
-    color: #2d0a1c;
-    font-weight: 700;
+    background: #ffffff;
+    color: var(--mkb-ink);
+    font-weight: 600;
 }
 
-/* Primary Luxury Rose & Gold Buttons */
+/* Primary Editorial Obsidian & Crisp White Buttons */
 .aoud-btn-black,
 .aoud-pill-dark-btn {
-    background: linear-gradient(135deg, #881348 0%, #be185d 100%);
-    border-color: #881348;
+    background: var(--mkb-ink);
+    border-color: var(--mkb-ink);
     color: #ffffff;
-    box-shadow: 0 6px 18px rgba(157, 23, 77, 0.22);
+    box-shadow: 0 4px 14px rgba(22, 22, 22, 0.14);
 }
 
 .aoud-btn-black:hover,
 .aoud-pill-dark-btn:hover {
-    background: linear-gradient(135deg, #6b0f3b 0%, #c99228 100%);
-    border-color: #c99228;
+    background: #2f2d2a;
+    border-color: #2f2d2a;
     color: #ffffff;
-    transform: translateY(-2px);
+    transform: translateY(-1px);
 }
 
 .aoud-btn-outline {
-    border-color: var(--mkb-gold);
-    color: var(--mkb-rose-deep);
-    background: rgba(255, 255, 255, 0.85);
+    border-color: var(--mkb-border-strong);
+    color: var(--mkb-ink);
+    background: #ffffff;
 }
 
 .aoud-btn-outline:hover {
-    background: linear-gradient(135deg, #c99228, #eab949);
-    border-color: #c99228;
-    color: #2d0a1c;
+    background: var(--mkb-ink);
+    border-color: var(--mkb-ink);
+    color: #ffffff;
 }
 
-/* Section Headings & Alternating Blush/Ivory Backgrounds */
+/* Section Headings & Clean Neutral Alternating Surfaces */
 .aoud-eyebrow-tag {
-    color: var(--mkb-gold);
-    font-weight: 700;
+    color: var(--mkb-accent);
+    font-weight: 600;
     letter-spacing: 2.4px;
 }
 
 .aoud-section-title {
     font-family: 'Playfair Display', Georgia, serif;
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
     font-size: clamp(24px, 2.7vw, 34px);
+    font-weight: 600;
 }
 
 .aoud-section-subtitle {
-    color: var(--mkb-muted-rose);
+    color: var(--mkb-muted);
 }
 
 .mkb-all-categories-section {
-    background: linear-gradient(180deg, #ffffff 0%, #fff5f8 100%);
+    background: #ffffff;
 }
 
-/* 8-Category Tiles with Strong Gold Trim */
+/* 8-Category Tiles — Clean Neutral Scrim so Dress Colors Stand Out */
 .mkb-cat-tile {
-    border: 1.5px solid var(--mkb-border-gold);
-    box-shadow: 0 10px 26px rgba(107, 15, 59, 0.08);
+    border: 1px solid var(--mkb-border);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.05);
     transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
 }
 
 .mkb-cat-tile:hover {
     transform: translateY(-4px);
-    border-color: var(--mkb-gold);
-    box-shadow: 0 16px 34px rgba(157, 23, 77, 0.18);
+    border-color: var(--mkb-border-strong);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.10);
 }
 
 .mkb-cat-tile-overlay {
-    background: linear-gradient(to top, rgba(74, 14, 46, 0.88) 0%, rgba(157, 23, 77, 0.16) 58%);
+    background: linear-gradient(to top, rgba(16, 16, 16, 0.80) 0%, rgba(16, 16, 16, 0.14) 55%, rgba(16, 16, 16, 0) 100%);
 }
 
 .mkb-cat-tile-overlay span {
-    color: #fde68a;
-    font-weight: 600;
+    color: #e8decb;
+    font-weight: 500;
 }
 
 .mkb-cat-mto-badge {
-    background: linear-gradient(135deg, #c99228, #eab949);
-    color: #2d0a1c;
-    font-weight: 700;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--mkb-ink);
+    border: 1px solid rgba(22, 22, 22, 0.08);
+    font-weight: 600;
 }
 
-/* Product Cards — Vibrant Feminine Luxury */
+/* Product Cards — Gallery-Clean Frame so Every Outfit is the Star */
 .aoud-product-thumb {
-    background: #fdf2f6;
-    border: 1px solid #f5dce6;
+    background: var(--mkb-alabaster);
+    border: 1px solid #efece6;
 }
 
 .aoud-badge.new {
-    background: linear-gradient(135deg, #be185d, #db2777);
+    background: #161616;
     color: #ffffff;
 }
 
 .aoud-badge.sale {
-    background: linear-gradient(135deg, #c99228, #eab949);
-    color: #2d0a1c;
-    font-weight: 700;
+    background: #ffffff;
+    color: #161616;
+    border: 1px solid #d8d1c5;
+    font-weight: 600;
 }
 
 .aoud-badge.mto {
-    background: #52092b;
-    color: #fde68a;
-    border: 1px solid #c99228;
+    background: #2c2a27;
+    color: #f4eee4;
+    border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .mkb-card-cat {
-    color: var(--mkb-rose-primary);
-    font-weight: 600;
+    color: var(--mkb-muted);
+    font-weight: 500;
     font-size: 11px;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
 }
 
 .aoud-product-title {
-    color: var(--mkb-plum-ink);
+    color: var(--mkb-ink);
 }
 
 .aoud-product-title a:hover {
-    color: var(--mkb-rose-primary);
+    color: var(--mkb-accent);
 }
 
 .aoud-product-price {
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
 }
 
 .aoud-stars {
-    color: var(--mkb-gold);
+    color: #b59452;
 }
 
 .aoud-add-bag-btn {
     background: #ffffff;
-    color: var(--mkb-rose-primary);
-    border: 1px solid var(--mkb-border-gold);
+    color: var(--mkb-ink);
+    border: 1px solid var(--mkb-border-strong);
 }
 
 .aoud-add-bag-btn:hover,
 .aoud-icon-btn:hover,
 .aoud-icon-btn.active {
-    background: linear-gradient(135deg, #9d174d, #db2777);
+    background: var(--mkb-ink);
     color: #ffffff;
-    border-color: #9d174d;
+    border-color: var(--mkb-ink);
 }
 
 .aoud-carousel-arrow {
-    border-color: var(--mkb-border-gold);
-    color: var(--mkb-rose-deep);
+    border-color: var(--mkb-border);
+    color: var(--mkb-ink);
+    background: #ffffff;
 }
 
 .aoud-carousel-arrow:hover {
-    background: linear-gradient(135deg, #9d174d, #c99228);
-    border-color: #c99228;
+    background: var(--mkb-ink);
+    border-color: var(--mkb-ink);
     color: #ffffff;
 }
 
-/* Bespoke CTA Banner — Deep Royal Wine-Pink + Shimmering Gold */
+/* Bespoke CTA Banner — Matte Obsidian Charcoal & Crisp White */
 .mkb-bespoke-card {
-    background: linear-gradient(135deg, #4a0826 0%, #831843 52%, #a21655 100%);
-    border: 2px solid var(--mkb-gold);
-    box-shadow: 0 22px 48px rgba(131, 24, 67, 0.28);
+    background: linear-gradient(135deg, #161616 0%, #242220 55%, #2f2c28 100%);
+    border: 1px solid #35312c;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.16);
 }
 
 .mkb-bespoke-tag {
-    color: #fde68a;
+    color: #d6c5a7;
 }
 
 .aoud-btn-white {
-    background: linear-gradient(135deg, #eab949, #f5d68e);
-    color: #2d0a1c;
-    border-color: #eab949;
-    font-weight: 700;
+    background: #ffffff;
+    color: var(--mkb-ink);
+    border-color: #ffffff;
+    font-weight: 600;
 }
 
 .aoud-btn-white:hover {
-    background: #ffffff;
-    border-color: #ffffff;
-    color: var(--mkb-rose-deep);
+    background: var(--mkb-stone);
+    border-color: var(--mkb-stone);
+    color: var(--mkb-ink);
 }
 
 .mkb-bespoke-step {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(234, 185, 73, 0.35);
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.14);
 }
 
 .mkb-bespoke-step span {
-    background: linear-gradient(135deg, #c99228, #eab949);
-    color: #2d0a1c;
+    background: #ffffff;
+    color: var(--mkb-ink);
 }
 
-/* Signature Trio & Story Section */
+/* Signature Trio & Story Section — Calm Warm Alabaster */
 .aoud-signature-trio-section {
-    background: linear-gradient(180deg, #fff6fa 0%, #fdf8ee 100%);
+    background: var(--mkb-alabaster);
 }
 
 .aoud-trio-card {
-    border: 1.5px solid var(--mkb-border-rose);
+    border: 1px solid var(--mkb-border);
+    background: #ffffff;
 }
 
 .aoud-trio-card:hover {
-    border-color: var(--mkb-gold);
-    box-shadow: 0 14px 32px rgba(157, 23, 77, 0.12);
+    border-color: var(--mkb-border-strong);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.07);
 }
 
 .aoud-trio-sku {
-    color: var(--mkb-gold);
-    font-weight: 700;
+    color: var(--mkb-accent);
+    font-weight: 600;
 }
 
 .aoud-trio-price {
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
 }
 
 .aoud-story-banner-section {
-    background: linear-gradient(135deg, #fdf2f7 0%, #fcf4e6 100%);
-    border-top: 1px solid var(--mkb-border-gold);
+    background: var(--mkb-alabaster);
+    border-top: 1px solid var(--mkb-border);
 }
 
 .mkb-home-wa-box {
-    border: 1.5px solid var(--mkb-border-gold);
+    border: 1px solid var(--mkb-border);
+    background: #ffffff;
 }
 
 /* Shop, Product & Size Chart Accents */
 .aoud-page-header {
-    background: linear-gradient(135deg, #fff4f8 0%, #fdf6ea 100%);
-    border-bottom: 1.5px solid var(--mkb-border-gold);
+    background: var(--mkb-alabaster);
+    border-bottom: 1px solid var(--mkb-border);
 }
 
 .aoud-page-title {
     font-family: 'Playfair Display', Georgia, serif;
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
 }
 
 .aoud-cat-pill {
-    border-color: var(--mkb-border-rose);
-    color: var(--mkb-rose-deep);
+    border-color: var(--mkb-border);
+    color: var(--mkb-ink-soft);
     background: #ffffff;
 }
 
 .aoud-cat-pill.active,
 .aoud-cat-pill:hover {
-    background: linear-gradient(135deg, #9d174d, #db2777);
-    border-color: #9d174d;
+    background: var(--mkb-ink);
+    border-color: var(--mkb-ink);
     color: #ffffff;
 }
 
 .mkb-mto-banner {
-    background: linear-gradient(135deg, #52092b 0%, #9d174d 100%);
-    border: 1.5px solid var(--mkb-gold);
+    background: #1c1b1a;
+    border: 1px solid #35312c;
 }
 
 .aoud-size-pill.active,
 .aoud-size-pill:hover {
-    background: linear-gradient(135deg, #9d174d, #be185d);
-    border-color: #9d174d;
+    background: var(--mkb-ink);
+    border-color: var(--mkb-ink);
+    color: #ffffff;
 }
 
 .mkb-official-table thead tr {
-    background: linear-gradient(90deg, #52092b, #9d174d);
+    background: #161616;
 }
 
 .mkb-official-table td:first-child {
-    background: #fff5f8;
-    color: var(--mkb-rose-deep);
+    background: var(--mkb-alabaster);
+    color: var(--mkb-ink);
 }
 
 .mkb-chart-bar {
-    background: linear-gradient(180deg, #c99228, #eab949);
+    background: var(--mkb-ink);
 }
 
 .mkb-step-num {
-    background: linear-gradient(135deg, #9d174d, #c99228);
+    background: var(--mkb-ink);
 }
 
-/* Feature Boxes & Warm Rose-Gold Footer */
+/* Feature Boxes & Warm Stone-Alabaster Footer */
 .aoud-features-section {
     background: #ffffff;
-    border-top: 1px solid #f7dce8;
+    border-top: 1px solid var(--mkb-border);
 }
 
 .aoud-feature-card {
-    border: 1px solid var(--mkb-border-rose);
-    background: linear-gradient(180deg, #ffffff 0%, #fff8fb 100%);
+    border: 1px solid var(--mkb-border);
+    background: var(--mkb-alabaster);
 }
 
 .aoud-feature-card:hover {
-    border-color: var(--mkb-gold);
-    box-shadow: 0 10px 24px rgba(157, 23, 77, 0.08);
+    border-color: var(--mkb-border-strong);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
 }
 
 .aoud-feature-icon {
-    color: var(--mkb-rose-primary);
+    color: var(--mkb-ink);
 }
 
 .aoud-footer {
-    background: linear-gradient(180deg, #fff3f8 0%, #fbe7f0 100%);
-    border-top: 2px solid var(--mkb-gold);
+    background: var(--mkb-alabaster);
+    border-top: 1px solid var(--mkb-border);
 }
 
 .mkb-footer-service-card {
-    border: 1.5px solid var(--mkb-border-gold);
+    border: 1px solid var(--mkb-border);
     background: #ffffff;
 }
 
 .mkb-footer-service-card:hover {
-    border-color: var(--mkb-rose-primary);
-    box-shadow: 0 12px 26px rgba(157, 23, 77, 0.12);
+    border-color: var(--mkb-ink);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.07);
 }
 
 .mkb-fs-icon {
-    background: linear-gradient(135deg, #881348, #c99228);
+    background: #1c1c1c;
     color: #ffffff;
 }
 
 .aoud-footer-heading {
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
 }
 
 .aoud-footer-links a:hover {
-    color: var(--mkb-rose-primary);
+    color: var(--mkb-ink);
 }
 
 .aoud-newsletter-form button {
-    background: linear-gradient(135deg, #9d174d, #c99228);
+    background: var(--mkb-ink);
 }
 
 .aoud-social-links a {
-    border-color: var(--mkb-rose-primary);
-    color: var(--mkb-rose-primary);
+    border-color: var(--mkb-border-strong);
+    color: var(--mkb-ink);
 }
 
 .aoud-social-links a:hover {
-    background: var(--mkb-rose-primary);
+    background: var(--mkb-ink);
+    border-color: var(--mkb-ink);
     color: #ffffff;
 }
 
 /* WhatsApp Popover Header & Mobile Bottom Bar */
 .mkb-wa-popover-top {
-    background: linear-gradient(90deg, #52092b, #9d174d);
+    background: #161616;
 }
 
 .aoud-mobile-bottom-bar {
-    background: linear-gradient(90deg, #4a0826, #7a1040);
-    border-top: 1.5px solid var(--mkb-gold);
+    background: #161616;
+    border-top: 1px solid #2b2927;
 }
 
 .aoud-mobile-bottom-bar a.active,
 .aoud-mobile-bottom-bar a:hover,
 .aoud-mobile-bottom-bar button:hover {
-    color: #fde68a;
+    color: #e6d7bd;
 }
 
 .mobile-badge {
-    background: #eab949;
-    color: #2d0a1c;
+    background: #ffffff;
+    color: #161616;
 }
 
 .aoud-mobile-admin-btn {
-    background: linear-gradient(135deg, #881348, #c99228);
+    background: #161616;
 }
 
 .aoud-toast {
-    background: linear-gradient(135deg, #6b0f3b, #a21655);
-    border: 1px solid var(--mkb-gold);
+    background: #161616;
+    border: 1px solid #383530;
 }
 
 
 /* ==========================================================================
-   v4.1 — Product Page FAQs & Customer Reviews (Royal Rose & Gold + Mobile)
+   v4.1 — Product Page FAQs & Customer Reviews (Clean Editorial Neutral)
    ========================================================================== */
 
 .mb-20 { margin-bottom: 20px; }
@@ -4535,16 +4557,16 @@ body {
     gap: 8px;
     margin-bottom: 14px;
     font-size: 13px;
-    color: var(--mkb-muted-rose);
+    color: var(--mkb-muted);
 }
 
 .mkb-rating-summary-link:hover {
-    color: var(--mkb-rose-primary);
+    color: var(--mkb-ink);
 }
 
 .mkb-rating-score {
     font-weight: 700;
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
 }
 
 .mkb-alert-success {
@@ -4560,7 +4582,7 @@ body {
 /* Product FAQs */
 .mkb-product-faq-section {
     padding: 46px 0;
-    border-top: 1px solid var(--mkb-border-rose);
+    border-top: 1px solid var(--mkb-border);
 }
 
 .mkb-faq-list {
@@ -4573,15 +4595,15 @@ body {
 
 .mkb-faq-item {
     background: #ffffff;
-    border: 1.5px solid var(--mkb-border-rose);
+    border: 1px solid var(--mkb-border);
     border-radius: 14px;
     overflow: hidden;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .mkb-faq-item[open] {
-    border-color: var(--mkb-gold);
-    box-shadow: 0 10px 26px rgba(157, 23, 77, 0.07);
+    border-color: var(--mkb-border-strong);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.05);
 }
 
 .mkb-faq-item summary {
@@ -4595,34 +4617,34 @@ body {
     font-family: var(--aoud-font-title);
     font-size: 14.5px;
     font-weight: 600;
-    color: var(--mkb-rose-deep);
-    background: linear-gradient(90deg, #fff9fb 0%, #ffffff 100%);
+    color: var(--mkb-ink);
+    background: #ffffff;
 }
 
 .mkb-faq-item summary::-webkit-details-marker { display: none; }
 
 .mkb-faq-item summary i {
     font-size: 18px;
-    color: var(--mkb-gold);
+    color: var(--mkb-muted);
     transition: transform 0.22s ease;
     flex-shrink: 0;
 }
 
 .mkb-faq-item[open] summary i {
     transform: rotate(45deg);
-    color: var(--mkb-rose-primary);
+    color: var(--mkb-ink);
 }
 
 .mkb-faq-answer {
     padding: 0 20px 18px;
     font-size: 13.5px;
-    color: #553545;
+    color: #4a4743;
     line-height: 1.65;
 }
 
 .mkb-faq-answer a,
 .mkb-inline-link {
-    color: var(--mkb-rose-primary);
+    color: var(--mkb-ink);
     font-weight: 600;
     text-decoration: underline;
     background: none;
@@ -4634,7 +4656,7 @@ body {
 /* Customer Reviews & Write a Review */
 .mkb-reviews-section {
     padding: 48px 0;
-    border-top: 1px solid var(--mkb-border-rose);
+    border-top: 1px solid var(--mkb-border);
 }
 
 .mkb-reviews-layout {
@@ -4648,8 +4670,8 @@ body {
     display: flex;
     align-items: center;
     gap: 18px;
-    background: linear-gradient(135deg, #fff4f8 0%, #fdf6ea 100%);
-    border: 1.5px solid var(--mkb-border-gold);
+    background: var(--mkb-alabaster);
+    border: 1px solid var(--mkb-border);
     border-radius: 16px;
     padding: 20px 24px;
     margin-bottom: 20px;
@@ -4660,7 +4682,7 @@ body {
     font-size: 42px;
     font-weight: 700;
     line-height: 1;
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
 }
 
 .aoud-stars.large {
@@ -4676,10 +4698,10 @@ body {
 
 .mkb-review-card {
     background: #ffffff;
-    border: 1px solid var(--mkb-border-rose);
+    border: 1px solid var(--mkb-border);
     border-radius: 16px;
     padding: 20px;
-    box-shadow: 0 6px 18px rgba(107, 15, 59, 0.04);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
 }
 
 .mkb-review-card-top {
@@ -4700,11 +4722,11 @@ body {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #9d174d, #c99228);
+    background: #1c1c1c;
     color: #ffffff;
     font-family: var(--aoud-font-title);
-    font-weight: 700;
-    font-size: 16px;
+    font-weight: 600;
+    font-size: 15px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -4714,12 +4736,12 @@ body {
 .mkb-reviewer-meta strong {
     display: block;
     font-size: 14px;
-    color: var(--mkb-plum-ink);
+    color: var(--mkb-ink);
 }
 
 .mkb-reviewer-meta small {
     font-size: 12px;
-    color: var(--mkb-muted-rose);
+    color: var(--mkb-muted);
 }
 
 .mkb-verified-pill {
@@ -4735,49 +4757,49 @@ body {
 .mkb-review-title {
     font-family: var(--aoud-font-title);
     font-size: 14.5px;
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
     margin: 8px 0 4px;
 }
 
 .mkb-review-body {
     font-size: 13.5px;
-    color: #4b2d3b;
+    color: #4a4743;
     line-height: 1.6;
 }
 
 .mkb-no-reviews-box {
     text-align: center;
     padding: 36px 20px;
-    background: #fff6fa;
-    border: 1px dashed var(--mkb-gold);
+    background: var(--mkb-alabaster);
+    border: 1px dashed var(--mkb-border-strong);
     border-radius: 16px;
 }
 
 .mkb-no-reviews-box i {
     font-size: 36px;
-    color: var(--mkb-gold);
+    color: var(--mkb-accent);
     margin-bottom: 8px;
 }
 
 /* Write a Review Form Card */
 .mkb-review-form-card {
-    background: linear-gradient(180deg, #ffffff 0%, #fff7fa 100%);
-    border: 1.5px solid var(--mkb-border-gold);
+    background: var(--mkb-alabaster);
+    border: 1px solid var(--mkb-border);
     border-radius: 18px;
     padding: 26px;
-    box-shadow: 0 12px 28px rgba(157, 23, 77, 0.08);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.04);
 }
 
 .mkb-review-form-card h3 {
     font-family: 'Playfair Display', Georgia, serif;
     font-size: 20px;
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
     margin-bottom: 4px;
 }
 
 .mkb-review-form-sub {
     font-size: 13px;
-    color: var(--mkb-muted-rose);
+    color: var(--mkb-muted);
     margin-bottom: 18px;
 }
 
@@ -4790,7 +4812,7 @@ body {
 
 .mkb-star-pick-btn {
     background: #ffffff;
-    border: 1px solid var(--mkb-border-gold);
+    border: 1px solid var(--mkb-border-strong);
     border-radius: 8px;
     width: 38px;
     height: 38px;
@@ -4804,15 +4826,15 @@ body {
 }
 
 .mkb-star-pick-btn.active {
-    color: #eab308;
-    border-color: var(--mkb-gold);
-    background: #fffbeb;
+    color: #b59452;
+    border-color: #b59452;
+    background: #fcfaf5;
 }
 
 .mkb-star-label {
     font-size: 12.5px;
     font-weight: 600;
-    color: var(--mkb-rose-deep);
+    color: var(--mkb-ink);
     margin-left: 6px;
 }
 
@@ -4879,11 +4901,11 @@ body {
 
 
 /* ==========================================================================
-   v4.3 — Simplified, Luxury Full-Width Editorial AI Hero Section
+   v5.0 — Simplified Editorial AI Hero (Neutral Scrim, Dresses First)
    ========================================================================== */
 
 .mkb-editorial-hero {
-    background: linear-gradient(180deg, #fff5f8 0%, #ffffff 100%);
+    background: #ffffff;
     padding: 18px 20px 10px;
 }
 
@@ -4891,15 +4913,15 @@ body {
     position: relative;
     max-width: 1440px;
     margin: 0 auto;
-    border-radius: 22px;
+    border-radius: 20px;
     overflow: hidden;
     min-height: 540px;
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    border: 2px solid var(--mkb-gold);
-    box-shadow: 0 22px 50px rgba(107, 15, 59, 0.16);
-    background: #3d0822;
+    border: 1px solid var(--mkb-border);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.09);
+    background: #1a1918;
 }
 
 .mkb-hero-bg-img {
@@ -4921,9 +4943,9 @@ body {
     inset: 0;
     background: linear-gradient(
         to top,
-        rgba(64, 7, 34, 0.88) 0%,
-        rgba(82, 9, 43, 0.46) 36%,
-        rgba(82, 9, 43, 0.05) 70%,
+        rgba(14, 14, 14, 0.80) 0%,
+        rgba(18, 18, 18, 0.34) 36%,
+        rgba(18, 18, 18, 0.04) 68%,
         rgba(0, 0, 0, 0) 100%
     );
 }
@@ -4941,11 +4963,11 @@ body {
     display: inline-block;
     font-family: var(--aoud-font-title);
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 2.2px;
-    color: #fde68a;
-    background: rgba(64, 7, 34, 0.65);
-    border: 1px solid rgba(234, 185, 73, 0.6);
+    color: #f3ece0;
+    background: rgba(18, 18, 18, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.28);
     backdrop-filter: blur(6px);
     padding: 6px 16px;
     border-radius: 999px;
@@ -4964,7 +4986,7 @@ body {
 
 .mkb-hero-desc {
     font-size: 15px;
-    color: rgba(255, 250, 252, 0.92);
+    color: rgba(255, 255, 255, 0.90);
     max-width: 600px;
     margin: 0 auto 22px;
 }
@@ -4986,16 +5008,16 @@ body {
     flex-wrap: wrap;
     font-size: 12.5px;
     color: rgba(255, 255, 255, 0.85);
-    background: rgba(64, 7, 34, 0.55);
+    background: rgba(18, 18, 18, 0.55);
     backdrop-filter: blur(6px);
     padding: 7px 18px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .mkb-hero-quick-bar a,
 .mkb-hero-quick-bar button {
-    color: #fde68a;
+    color: #efe5d5;
     font-weight: 600;
     background: none;
     border: none;
@@ -5019,7 +5041,7 @@ body {
         min-height: auto;
         flex-direction: column;
         border-radius: 18px;
-        background: linear-gradient(180deg, #52092b 0%, #831843 100%);
+        background: #181818;
     }
 
     .mkb-hero-bg-img {
@@ -5069,10 +5091,11 @@ body {
 }
 
 
-/* v4.5 — Quick Services Strip Directly After Hero Section */
+/* v4.5 — Quick Services Strip Directly After Hero Section (Quiet Neutral) */
 .mkb-after-hero-services {
-    background: linear-gradient(180deg, #fff5f8 0%, #ffffff 100%);
-    padding: 20px 0 12px;
+    background: var(--mkb-alabaster);
+    border-bottom: 1px solid var(--mkb-border);
+    padding: 20px 0;
 }
 
 .mkb-hero-services-bar {

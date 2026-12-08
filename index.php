@@ -4,6 +4,7 @@ $pdo = getDB();
 
 $bestSellers = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.status = 'active' AND p.is_best_seller = 1 ORDER BY p.id ASC LIMIT 8")->fetchAll();
 $latestArrivals = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.status = 'active' AND p.is_new_arrival = 1 ORDER BY p.id DESC LIMIT 8")->fetchAll();
+$festiveProducts = $pdo->query("SELECT p.*, c.name AS category_name FROM products p INNER JOIN categories c ON p.category_id = c.id WHERE p.status = 'active' AND c.slug = 'festive-wear' ORDER BY p.id ASC LIMIT 4")->fetchAll();
 $spotlight = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.status = 'active' ORDER BY p.id ASC LIMIT 3")->fetchAll();
 $allCategories = getCategories();
 
@@ -73,6 +74,8 @@ require_once __DIR__ . '/includes/header.php';
             <div class="mkb-hero-quick-bar">
                 <a href="<?php echo assetUrl('shop.php?category=ready-to-ship-pret'); ?>">Ready to Ship (Pret)</a>
                 <span>&bull;</span>
+                <a href="<?php echo assetUrl('shop.php?category=festive-wear'); ?>">Festive Wear</a>
+                <span>&bull;</span>
                 <a href="<?php echo assetUrl('shop.php?category=formals-made-to-order'); ?>">Formals</a>
                 <span>&bull;</span>
                 <a href="<?php echo assetUrl('shop.php?category=bridal-couture-made-to-order'); ?>">Bridal Couture</a>
@@ -140,6 +143,26 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </div>
 </section>
+
+<?php if (!empty($festiveProducts)): ?>
+<section class="aoud-section mkb-festive-home-section">
+    <div class="aoud-container aoud-narrow-container">
+        <div class="aoud-section-header">
+            <span class="aoud-eyebrow-tag">NEW COLLECTION &bull; FESTIVE EDIT</span>
+            <h2 class="aoud-section-title">Festive Wear Collection</h2>
+            <p class="aoud-section-subtitle">Velvet cutwork, floral jacquard silk &amp; noir-embellished festive 3-piece ensembles — shipping worldwide.</p>
+        </div>
+        <div class="aoud-shop-grid">
+            <?php foreach ($festiveProducts as $product): ?>
+                <?php echo renderProductCard($product); ?>
+            <?php endforeach; ?>
+        </div>
+        <div style="text-align:center;margin-top:28px;">
+            <a href="<?php echo assetUrl('shop.php?category=festive-wear'); ?>" class="aoud-btn aoud-btn-outline">Explore All Festive Wear &rarr;</a>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
 
 <section class="aoud-section">
     <div class="aoud-container aoud-narrow-container">

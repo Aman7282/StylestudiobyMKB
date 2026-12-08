@@ -264,6 +264,8 @@ app.get(['/', '/index.php'], (req, res) => {
   const activeProducts = store.products.filter(p => p.status === 'active');
   const bestSellers = activeProducts.filter(p => p.is_best_seller).slice(0, 8);
   const latestArrivals = [...activeProducts].filter(p => p.is_new_arrival).sort((a, b) => b.id - a.id).slice(0, 8);
+  const festiveCat = store.categories.find(c => c.slug === 'festive-wear');
+  const festiveProducts = festiveCat ? activeProducts.filter(p => p.category_id === festiveCat.id).slice(0, 4) : [];
   const spotlight = activeProducts.slice(0, 3);
   const allCats = getCategoriesWithCounts(store);
   const s = store.settings;
@@ -291,6 +293,7 @@ app.get(['/', '/index.php'], (req, res) => {
       </div>
       <div class="mkb-hero-quick-bar">
         <a href="/shop?category=ready-to-ship-pret">Ready to Ship (Pret)</a><span>&bull;</span>
+        <a href="/shop?category=festive-wear">Festive Wear</a><span>&bull;</span>
         <a href="/shop?category=formals-made-to-order">Formals</a><span>&bull;</span>
         <a href="/shop?category=bridal-couture-made-to-order">Bridal Couture</a><span>&bull;</span>
         <button type="button" class="js-open-size-chart">Official Size Chart</button>
@@ -327,6 +330,18 @@ app.get(['/', '/index.php'], (req, res) => {
     </div>
   </div>
 </section>
+
+${festiveProducts.length ? `<section class="aoud-section mkb-festive-home-section">
+  <div class="aoud-container aoud-narrow-container">
+    <div class="aoud-section-header">
+      <span class="aoud-eyebrow-tag">NEW COLLECTION &bull; FESTIVE EDIT</span>
+      <h2 class="aoud-section-title">Festive Wear Collection</h2>
+      <p class="aoud-section-subtitle">Velvet cutwork, floral jacquard silk &amp; noir-embellished festive 3-piece ensembles — shipping worldwide.</p>
+    </div>
+    <div class="aoud-shop-grid">${festiveProducts.map(p => renderProductCard(p, store)).join('')}</div>
+    <div style="text-align:center;margin-top:28px;"><a href="/shop?category=festive-wear" class="aoud-btn aoud-btn-outline">Explore All Festive Wear &rarr;</a></div>
+  </div>
+</section>` : ''}
 
 <section class="aoud-section">
   <div class="aoud-container aoud-narrow-container">

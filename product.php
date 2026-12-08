@@ -194,16 +194,32 @@ require_once __DIR__ . '/includes/header.php';
 
     <div class="aoud-single-product-grid">
         <div class="aoud-product-gallery">
+            <?php
+            $videoSrc = '';
+            if (!empty($product['video_url'])) {
+                $videoSrc = (strpos($product['video_url'], 'http') === 0) ? $product['video_url'] : assetUrl($product['video_url']);
+            }
+            $showThumbs = count($gallery) > 1 || $videoSrc !== '';
+            ?>
             <div class="aoud-main-image-box">
                 <img src="<?php echo htmlspecialchars(assetUrl($product['main_image'])); ?>" alt="<?php echo htmlspecialchars($product['title']); ?>" id="mainProductImage">
+                <?php if ($videoSrc !== ''): ?>
+                    <video id="mainProductVideo" src="<?php echo htmlspecialchars($videoSrc); ?>" poster="<?php echo htmlspecialchars(assetUrl($product['main_image'])); ?>" controls playsinline preload="metadata" style="display:none;"></video>
+                <?php endif; ?>
             </div>
-            <?php if (count($gallery) > 1): ?>
+            <?php if ($showThumbs): ?>
                 <div class="aoud-gallery-thumbs">
                     <?php foreach ($gallery as $idx => $gImg): ?>
-                        <button type="button" class="aoud-thumb-btn <?php echo $idx === 0 ? 'active' : ''; ?>" data-src="<?php echo htmlspecialchars(assetUrl($gImg)); ?>">
-                            <img src="<?php echo htmlspecialchars(assetUrl($gImg)); ?>" alt="Thumb">
+                        <button type="button" class="aoud-thumb-btn <?php echo $idx === 0 ? 'active' : ''; ?>" data-type="image" data-src="<?php echo htmlspecialchars(assetUrl($gImg)); ?>">
+                            <img src="<?php echo htmlspecialchars(assetUrl($gImg)); ?>" alt="<?php echo htmlspecialchars($product['title']); ?> view <?php echo $idx + 1; ?>">
                         </button>
                     <?php endforeach; ?>
+                    <?php if ($videoSrc !== ''): ?>
+                        <button type="button" class="aoud-thumb-btn mkb-video-thumb-btn" data-type="video" data-src="<?php echo htmlspecialchars($videoSrc); ?>" title="Watch Product Video">
+                            <img src="<?php echo htmlspecialchars(assetUrl($product['main_image'])); ?>" alt="<?php echo htmlspecialchars($product['title']); ?> Video">
+                            <span class="mkb-video-thumb-overlay"><i class="las la-play"></i><span>VIDEO</span></span>
+                        </button>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
         </div>

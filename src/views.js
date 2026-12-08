@@ -110,6 +110,8 @@ function renderProductCard(product, store) {
     ? `<del>${formatPrice(reg, store)}</del> <span>${formatPrice(eff, store)}</span>`
     : `<span>${formatPrice(eff, store)}</span>`;
 
+  const videoPill = product.video_url ? `<span class="mkb-video-pill"><i class="las la-play"></i> Video</span>` : '';
+
   return `
   <div class="aoud-product-card"
        data-id="${product.id}" data-title="${esc(product.title)}" data-price="${eff}"
@@ -118,6 +120,7 @@ function renderProductCard(product, store) {
        data-fabric="${esc(product.fabric)}" data-desc="${esc(product.short_description)}">
     <div class="aoud-product-thumb">
       ${badge}
+      ${videoPill}
       <a href="${url}" class="aoud-thumb-link"><img src="${esc(img)}" alt="${esc(product.title)}" loading="lazy"></a>
       <div class="aoud-card-actions-top">
         <button type="button" class="aoud-icon-btn js-wishlist-btn" data-id="${product.id}" title="Wishlist"><i class="lar la-heart"></i></button>
@@ -246,7 +249,7 @@ function renderLayout({ title, metaTitle, description, keywords, robots = 'index
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
   <link rel="icon" href="/assets/images/logo-original.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/assets/css/style.css?v=5.1">
+  <link rel="stylesheet" href="/assets/css/style.css?v=5.2">
 ${schemaScripts}
   <script>
     window.MKB_CONFIG = {
@@ -451,7 +454,7 @@ ${schemaScripts}
   </nav>
 
   <div class="aoud-toast" id="aoudToast"></div>
-  <script src="/assets/js/main.js?v=4.2"></script>
+  <script src="/assets/js/main.js?v=5.2"></script>
 </body>
 </html>`;
 }

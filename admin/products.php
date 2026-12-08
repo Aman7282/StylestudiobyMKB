@@ -45,14 +45,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($up) $mainImg = $up;
         }
 
+        // Preserve existing gallery images (minus removed ones) + append newly uploaded gallery photos
+        $existingGallery = [];
         if ($id > 0) {
-            $stmt = $pdo->prepare("UPDATE products SET title=?, slug=?, sku=?, category_id=?, price=?, sale_price=?, stock=?, sizes=?, fabric=?, color=?, short_description=?, description=?, main_image=?, faqs_json=?, is_best_seller=?, is_new_arrival=?, is_sale=?, is_made_to_order=?, allow_custom_size=? WHERE id=?");
-            $stmt->execute([$title, $slug, $sku, $catId, $price, $salePrice, $stock, $sizes, $fabric, $color, $shortDesc, $desc, $mainImg, $faqsJson, $isBest, $isNew, $isSale, $isMto, $allowCustom, $id]);
-            $msg = 'Product & FAQs updated successfully.';
+            $gSt = $pdo->prepare("SELECT gallery_images, video_url FROM products WHERE id = ?");
+            $gSt->execute([$id]);
+            $prevRow = $gSt->fetch();
+            if ($prevRow && !empty($prevRow['gallery_images'])) {
+                $decG = json_decode($prevRow['gallery_images'], true);
+                if (is_array($decG)) $existingGallery = $decG;
+            }
+            $videoUrl = $prevRow['video_url'] ?? '';
         } else {
-            $stmt = $pdo->prepare("INSERT INTO products (title, slug, sku, category_id, price, sale_price, stock, sizes, fabric, color, short_description, description, main_image, gallery_images, faqs_json, is_best_seller, is_new_arrival, is_sale, is_made_to_order, allow_custom_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$title, $slug, $sku, $catId, $price, $salePrice, $stock, $sizes, $fabric, $color, $shortDesc, $desc, $mainImg, json_encode([$mainImg]), $faqsJson, $isBest, $isNew, $isSale, $isMto, $allowCustom]);
-            $msg = 'Product & FAQs published successfully.';
+            $videoUrl = '';
+        }
+
+        $removeGallery = is_array($_POST['remove_gallery'] ?? null) ? $_POST['remove_gallery'] : [];
+        $galleryList = array_values(array_filter($existingGallery, function ($g) use ($removeGallery) {
+            return !in_array($g, $removeGallery, true);
+        }));
+        array_unshift($galleryList, $mainImg);
+
+        if (!empty($_FILES['gallery_images']['name']) && is_array($_FILES['gallery_images']['name'])) {
+            $cnt = count($_FILES['gallery_images']['name']);
+            for ($i = 0; $i < $cnt; $i++) {
+                if (!empty($_FILES['gallery_images']['tmp_name'][$i])) {
+                    $oneFile = [
+                        'name' => $_FILES['gallery_images']['name'][$i],
+                        'type' => $_FILES['gallery_images']['type'][$i],
+                        'tmp_name' => $_FILES['gallery_images']['tmp_name'][$i],
+                        'error' => $_FILES['gallery_images']['error'][$i],
+                        'size' => $_FILES['gallery_images']['size'][$i]
+                    ];
+                    $upG = handleImageUpload($oneFile, 'products');
+                    if ($upG) $galleryList[] = $upG;
+                }
+            }
+        }
+        $galleryJson = json_encode(array_values(array_unique($galleryList)));
+
+        // Product video: uploaded file > pasted URL > existing (unless remove_video checked)
+        if (!empty($_POST['remove_video'])) $videoUrl = '';
+        if (!empty(trim($_POST['video_url'] ?? ''))) $videoUrl = trim($_POST['video_url']);
+        if (!empty($_FILES['product_video']['tmp_name'])) {
+            $upV = handleVideoUpload($_FILES['product_video'], 'videos');
+            if ($upV) $videoUrl = $upV;
+        }
+
+        if ($id > 0) {
+            $stmt = $pdo->prepare("UPDATE products SET title=?, slug=?, sku=?, category_id=?, price=?, sale_price=?, stock=?, sizes=?, fabric=?, color=?, short_description=?, description=?, main_image=?, gallery_images=?, video_url=?, faqs_json=?, is_best_seller=?, is_new_arrival=?, is_sale=?, is_made_to_order=?, allow_custom_size=? WHERE id=?");
+            $stmt->execute([$title, $slug, $sku, $catId, $price, $salePrice, $stock, $sizes, $fabric, $color, $shortDesc, $desc, $mainImg, $galleryJson, $videoUrl, $faqsJson, $isBest, $isNew, $isSale, $isMto, $allowCustom, $id]);
+            $msg = 'Product, gallery & video updated successfully.';
+        } else {
+            $stmt = $pdo->prepare("INSERT INTO products (title, slug, sku, category_id, price, sale_price, stock, sizes, fabric, color, short_description, description, main_image, gallery_images, video_url, faqs_json, is_best_seller, is_new_arrival, is_sale, is_made_to_order, allow_custom_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$title, $slug, $sku, $catId, $price, $salePrice, $stock, $sizes, $fabric, $color, $shortDesc, $desc, $mainImg, $galleryJson, $videoUrl, $faqsJson, $isBest, $isNew, $isSale, $isMto, $allowCustom]);
+            $msg = 'Product, gallery & video published successfully.';
         }
     } elseif (isset($_POST['delete_id'])) {
         $pdo->prepare("DELETE FROM products WHERE id = ?")->execute([(int)$_POST['delete_id']]);
@@ -140,9 +187,43 @@ $products = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEF
             </div>
             <div>
                 <div class="admin-upload-box mb-25">
-                    <span class="upload-box-label">Product Photo</span>
+                    <span class="upload-box-label">Main Product Photo</span>
                     <?php if (!empty($editProd['main_image'])): ?><div class="image-preview-area"><img src="<?php echo htmlspecialchars(assetUrl($editProd['main_image'])); ?>" alt=""></div><?php endif; ?>
                     <input type="file" name="main_image" accept="image/*">
+                </div>
+                <div class="admin-upload-box mb-25">
+                    <span class="upload-box-label">Product Gallery Photos (Multiple)</span>
+                    <?php
+                    $editGal = !empty($editProd['gallery_images']) ? json_decode($editProd['gallery_images'], true) : [];
+                    if (is_array($editGal) && count($editGal) > 0): ?>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                            <?php foreach ($editGal as $gItem): ?>
+                                <label style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+                                    <img src="<?php echo htmlspecialchars(assetUrl($gItem)); ?>" alt="" style="width:54px;height:72px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;">
+                                    <span><input type="checkbox" name="remove_gallery[]" value="<?php echo htmlspecialchars($gItem); ?>"> Remove</span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                    <input type="file" name="gallery_images[]" accept="image/*" multiple>
+                    <small class="text-muted" style="display:block;margin-top:6px;">Select multiple extra angle / detail photos.</small>
+                </div>
+                <div class="admin-upload-box mb-25">
+                    <span class="upload-box-label"><i class="las la-video"></i> Product Video (Gallery Option)</span>
+                    <?php if (!empty($editProd['video_url'])):
+                        $vPreview = (strpos($editProd['video_url'], 'http') === 0) ? $editProd['video_url'] : assetUrl($editProd['video_url']);
+                    ?>
+                        <div style="margin-bottom:10px;">
+                            <video src="<?php echo htmlspecialchars($vPreview); ?>" controls playsinline style="width:100%;max-height:210px;border-radius:8px;background:#111;"></video>
+                            <label class="admin-checkbox" style="margin-top:6px;"><input type="checkbox" name="remove_video" value="1"> Remove current video</label>
+                        </div>
+                    <?php endif; ?>
+                    <input type="file" name="product_video" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">
+                    <div class="admin-form-group" style="margin-top:10px;margin-bottom:0;">
+                        <label style="font-size:12px;">Or Paste Direct Video URL (.mp4 / .webm)</label>
+                        <input type="url" name="video_url" value="<?php echo htmlspecialchars((!empty($editProd['video_url']) && strpos($editProd['video_url'], 'http') === 0) ? $editProd['video_url'] : ''); ?>" placeholder="https://.../dress-video.mp4">
+                    </div>
+                    <small class="text-muted" style="display:block;margin-top:6px;">Upload MP4, WebM or MOV. Appears inside the product gallery with a Play button!</small>
                 </div>
                 <div class="admin-flags-box mb-25">
                     <span class="flags-heading">Display &amp; Tailoring Options</span>
@@ -219,7 +300,7 @@ $products = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEF
                 ?>
                     <tr>
                         <td><img src="<?php echo htmlspecialchars(assetUrl($p['main_image'])); ?>" alt="" class="admin-table-thumb"></td>
-                        <td><strong><?php echo htmlspecialchars($p['title']); ?></strong><small class="d-block text-muted"><?php echo htmlspecialchars($p['sku']); ?></small></td>
+                        <td><strong><?php echo htmlspecialchars($p['title']); ?></strong><?php if (!empty($p['video_url'])): ?> <span class="size-badge" style="background:#161616;color:#fff;margin-left:4px;"><i class="las la-play"></i> Video</span><?php endif; ?><small class="d-block text-muted"><?php echo htmlspecialchars($p['sku']); ?></small></td>
                         <td><?php echo htmlspecialchars($p['category_name'] ?? '—'); ?></td>
                         <td><strong><?php echo formatPrice(getEffectivePrice($p)); ?></strong></td>
                         <td><span class="size-badge"><?php echo $faqCnt > 0 ? $faqCnt . ' Custom' : 'Default'; ?></span></td>

@@ -171,9 +171,25 @@ function renderProductsAdmin(store, editProd, showForm) {
       </div>
       <div>
         <div class="admin-upload-box mb-25">
-          <span class="upload-box-label">Product Photo</span>
+          <span class="upload-box-label">Main Product Photo</span>
           ${editProd && editProd.main_image ? `<div class="image-preview-area"><img src="${esc(asset(editProd.main_image))}" alt=""></div>` : ''}
           <input type="file" name="main_image" accept="image/*">
+        </div>
+        <div class="admin-upload-box mb-25">
+          <span class="upload-box-label">Product Gallery Photos (Multiple)</span>
+          ${editProd && Array.isArray(editProd.gallery_images) && editProd.gallery_images.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">${editProd.gallery_images.map(g => `<label style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;cursor:pointer;"><img src="${esc(asset(g))}" alt="" style="width:54px;height:72px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;"><span><input type="checkbox" name="remove_gallery" value="${esc(g)}"> Remove</span></label>`).join('')}</div>` : ''}
+          <input type="file" name="gallery_images" accept="image/*" multiple>
+          <small class="text-muted" style="display:block;margin-top:6px;">Select up to 10 extra angle / detail photos.</small>
+        </div>
+        <div class="admin-upload-box mb-25">
+          <span class="upload-box-label"><i class="las la-video"></i> Product Video (Gallery Option)</span>
+          ${editProd && editProd.video_url ? `<div style="margin-bottom:10px;"><video src="${esc(editProd.video_url.startsWith('http') ? editProd.video_url : asset(editProd.video_url))}" controls playsinline style="width:100%;max-height:210px;border-radius:8px;background:#111;"></video><label class="admin-checkbox" style="margin-top:6px;"><input type="checkbox" name="remove_video" value="1"> Remove current video</label></div>` : ''}
+          <input type="file" name="product_video" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">
+          <div class="admin-form-group" style="margin-top:10px;margin-bottom:0;">
+            <label style="font-size:12px;">Or Paste Direct Video URL (.mp4 / .webm)</label>
+            <input type="url" name="video_url" value="${esc(editProd && editProd.video_url && editProd.video_url.startsWith('http') ? editProd.video_url : '')}" placeholder="https://.../dress-video.mp4">
+          </div>
+          <small class="text-muted" style="display:block;margin-top:6px;">Upload MP4, WebM or MOV (up to 50MB). Shows right inside the product gallery!</small>
         </div>
         <div class="admin-flags-box mb-25">
           <span class="flags-heading">Display &amp; Tailoring Options</span>
@@ -214,7 +230,7 @@ function renderProductsAdmin(store, editProd, showForm) {
       const faqCnt = Array.isArray(p.faqs) ? p.faqs.length : 0;
       return `<tr>
         <td><img src="${esc(asset(p.main_image))}" alt="" class="admin-table-thumb"></td>
-        <td><strong>${esc(p.title)}</strong><small class="d-block text-muted">${esc(p.sku)}</small></td>
+        <td><strong>${esc(p.title)}</strong>${p.video_url ? ` <span class="size-badge" style="background:#161616;color:#fff;margin-left:4px;"><i class="las la-play"></i> Video</span>` : ''}<small class="d-block text-muted">${esc(p.sku)}</small></td>
         <td>${esc(cat ? cat.name : '—')}</td>
         <td><strong>${formatPrice(getEffectivePrice(p), store)}</strong></td>
         <td><span class="size-badge">${faqCnt > 0 ? faqCnt + ' Custom' : 'Default'}</span></td>

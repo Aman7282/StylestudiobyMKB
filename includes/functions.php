@@ -113,6 +113,20 @@ function handleImageUpload(array $file, string $subFolder = 'products'): ?string
     return null;
 }
 
+function handleVideoUpload(array $file, string $subFolder = 'videos'): ?string {
+    if (empty($file['tmp_name']) || $file['error'] !== UPLOAD_ERR_OK) return null;
+    $allowed = ['mp4', 'webm', 'mov', 'm4v', 'ogg'];
+    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    if (!in_array($ext, $allowed, true)) return null;
+    $targetDir = BASE_PATH . '/uploads/' . $subFolder;
+    if (!is_dir($targetDir)) mkdir($targetDir, 0777, true);
+    $filename = uniqid('mkb_vid_', true) . '.' . $ext;
+    if (move_uploaded_file($file['tmp_name'], $targetDir . '/' . $filename)) {
+        return 'uploads/' . $subFolder . '/' . $filename;
+    }
+    return null;
+}
+
 function renderSizeChartTables(): string {
     $customUrl = assetUrl('custom-order.php');
     return <<<HTML
@@ -233,6 +247,8 @@ function renderProductCard(array $product): string {
         : '<span>' . formatPrice($effectivePrice) . '</span>';
     $priceAttr = htmlspecialchars($priceHtml, ENT_QUOTES);
 
+    $videoPill = !empty($product['video_url']) ? '<span class="mkb-video-pill"><i class="las la-play"></i> Video</span>' : '';
+
     return <<<HTML
     <div class="aoud-product-card"
          data-id="{$id}" data-title="{$title}" data-price="{$effectivePrice}"
@@ -240,6 +256,7 @@ function renderProductCard(array $product): string {
          data-sku="{$sku}" data-sizes="{$sizes}" data-fabric="{$fabric}" data-desc="{$shortDesc}">
         <div class="aoud-product-thumb">
             {$badgeHtml}
+            {$videoPill}
             <a href="{$url}" class="aoud-thumb-link"><img src="{$img}" alt="{$title}" loading="lazy"></a>
             <div class="aoud-card-actions-top">
                 <button type="button" class="aoud-icon-btn js-wishlist-btn" data-id="{$id}" title="Wishlist"><i class="lar la-heart"></i></button>

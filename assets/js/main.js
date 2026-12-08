@@ -166,7 +166,28 @@ document.addEventListener('DOMContentLoaded', () => {
     if (qvAddBtn) qvAddBtn.addEventListener('click', () => { if (!currentQvProductId) return; quickViewModal.classList.remove('open'); addToCart(currentQvProductId, currentQvSize, Math.max(1, parseInt(qvQtyInput.value, 10) || 1), true); });
 
     const mainProductImage = document.getElementById('mainProductImage');
-    document.querySelectorAll('.aoud-thumb-btn').forEach(t => t.addEventListener('click', () => { document.querySelectorAll('.aoud-thumb-btn').forEach(x => x.classList.remove('active')); t.classList.add('active'); if (mainProductImage) mainProductImage.src = t.dataset.src; }));
+    const mainProductVideo = document.getElementById('mainProductVideo');
+    document.querySelectorAll('.aoud-thumb-btn').forEach(t => t.addEventListener('click', () => {
+        document.querySelectorAll('.aoud-thumb-btn').forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+        if (t.dataset.type === 'video' && mainProductVideo) {
+            if (mainProductImage) mainProductImage.style.display = 'none';
+            mainProductVideo.style.display = 'block';
+            if (t.dataset.src && mainProductVideo.getAttribute('src') !== t.dataset.src) {
+                mainProductVideo.setAttribute('src', t.dataset.src);
+            }
+            mainProductVideo.play().catch(() => {});
+        } else {
+            if (mainProductVideo) {
+                mainProductVideo.pause();
+                mainProductVideo.style.display = 'none';
+            }
+            if (mainProductImage) {
+                mainProductImage.style.display = 'block';
+                mainProductImage.src = t.dataset.src;
+            }
+        }
+    }));
 
     let selectedSingleSize = document.getElementById('selectedSizeLabel')?.textContent || 'Medium';
     const singleSizePills = document.getElementById('singleSizePills');

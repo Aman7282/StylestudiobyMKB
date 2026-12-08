@@ -198,9 +198,12 @@ function initSchema(PDO $pdo, string $driver): void {
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )");
 
-    // Safe migration for existing databases: ensure products.faqs_json exists
+    // Safe migration for existing databases: ensure products.faqs_json & products.video_url exist
     try {
         $pdo->exec("ALTER TABLE products ADD COLUMN faqs_json $textType");
+    } catch (Exception $e) {}
+    try {
+        $pdo->exec("ALTER TABLE products ADD COLUMN video_url VARCHAR(255) DEFAULT ''");
     } catch (Exception $e) {}
 
     seedInitialData($pdo);

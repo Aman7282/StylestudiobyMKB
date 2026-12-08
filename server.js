@@ -29,8 +29,9 @@ app.use(cookieParser(COOKIE_SECRET));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// File upload config (Multer 2.x hardened)
+// File upload config (Multer 2.x hardened — Images + Product Videos)
 const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
+const ALLOWED_VIDEO_EXTS = new Set(['.mp4', '.webm', '.mov', '.m4v', '.ogg']);
 function createUploader(subFolder) {
   const dir = path.join(__dirname, 'uploads', subFolder);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -50,7 +51,37 @@ function createUploader(subFolder) {
     limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 50, fieldSize: 256 * 1024 }
   });
 }
-const productUpload = createUploader('products');
+const productsImgDir = path.join(__dirname, 'uploads', 'products');
+const productsVidDir = path.join(__dirname, 'uploads', 'videos');
+if (!fs.existsSync(productsImgDir)) fs.mkdirSync(productsImgDir, { recursive: true });
+if (!fs.existsSync(productsVidDir)) fs.mkdirSync(productsVidDir, { recursive: true });
+
+const productMediaUpload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, file, cb) => {
+      cb(null, file.fieldname === 'product_video' ? productsVidDir : productsImgDir);
+    },
+    filename: (_req, file, cb) => {
+      const rawExt = path.extname(file.originalname || '').toLowerCase();
+      if (file.fieldname === 'product_video') {
+        const ext = ALLOWED_VIDEO_EXTS.has(rawExt) ? rawExt : '.mp4';
+        return cb(null, 'mkb_vid_' + crypto.randomBytes(8).toString('hex') + ext);
+      }
+      const ext = ALLOWED_IMAGE_EXTS.has(rawExt) ? rawExt : '.jpg';
+      cb(null, 'mkb_' + crypto.randomBytes(8).toString('hex') + ext);
+    }
+  }),
+  fileFilter: (_req, file, cb) => {
+    if (file.fieldname === 'product_video') {
+      const ext = path.extname(file.originalname || '').toLowerCase();
+      const ok = (file.mimetype && file.mimetype.startsWith('video/')) || ALLOWED_VIDEO_EXTS.has(ext);
+      return cb(null, Boolean(ok));
+    }
+    const ok = file.mimetype && file.mimetype.startsWith('image/');
+    cb(null, Boolean(ok));
+  },
+  limits: { fileSize: 50 * 1024 * 1024, files: 12, fields: 80, fieldSize: 256 * 1024 }
+});
 const customUpload = createUploader('custom-orders');
 const cartFormParser = multer({ limits: { files: 0, fields: 25, fieldSize: 64 * 1024 } });
 
@@ -538,6 +569,9 @@ function renderProductPage(req, res, idOrSlug, reviewMsg = '', reviewErr = '') {
       <details class="mkb-faq-item"><summary><span>4. What fabric is used and how should I care for it?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>Crafted in <strong>${esc(p.fabric)}</strong> (Palette: <strong>${esc(p.color)}</strong>). We recommend <strong>professional dry cleaning only</strong> to preserve embroidery and handwork.</p></div></details>
       <details class="mkb-faq-item"><summary><span>5. What payment methods and exchange options are available?</span><i class="las la-plus"></i></summary><div class="mkb-faq-answer"><p>We accept <strong>Cash on Delivery (COD)</strong> and <strong>Direct Bank Transfer / Raast</strong>. Contact us anytime on WhatsApp (<strong>${esc(waDisp)}</strong>) for sizing confirmation or exchange assistance.</p></div></details>`;
 
+  const videoSrc = p.video_url ? (p.video_url.startsWith('http') ? p.video_url : asset(p.video_url)) : '';
+  const showThumbs = gallery.length > 1 || Boolean(videoSrc);
+
   const content = `
 <div class="aoud-container">
   <div class="aoud-breadcrumb aoud-product-breadcrumb">
@@ -548,8 +582,14 @@ function renderProductPage(req, res, idOrSlug, reviewMsg = '', reviewErr = '') {
 
   <div class="aoud-single-product-grid">
     <div class="aoud-product-gallery">
-      <div class="aoud-main-image-box"><img src="${esc(asset(p.main_image))}" alt="${esc(p.title)}" id="mainProductImage"></div>
-      ${gallery.length > 1 ? `<div class="aoud-gallery-thumbs">${gallery.map((g, i) => `<button type="button" class="aoud-thumb-btn ${i === 0 ? 'active' : ''}" data-src="${esc(asset(g))}"><img src="${esc(asset(g))}" alt="Thumb"></button>`).join('')}</div>` : ''}
+      <div class="aoud-main-image-box">
+        <img src="${esc(asset(p.main_image))}" alt="${esc(p.title)}" id="mainProductImage">
+        ${videoSrc ? `<video id="mainProductVideo" src="${esc(videoSrc)}" poster="${esc(asset(p.main_image))}" controls playsinline preload="metadata" style="display:none;"></video>` : ''}
+      </div>
+      ${showThumbs ? `<div class="aoud-gallery-thumbs">
+        ${gallery.map((g, i) => `<button type="button" class="aoud-thumb-btn ${i === 0 ? 'active' : ''}" data-type="image" data-src="${esc(asset(g))}"><img src="${esc(asset(g))}" alt="${esc(p.title)} view ${i + 1}"></button>`).join('')}
+        ${videoSrc ? `<button type="button" class="aoud-thumb-btn mkb-video-thumb-btn" data-type="video" data-src="${esc(videoSrc)}" title="Watch Product Video"><img src="${esc(asset(p.main_image))}" alt="${esc(p.title)} Video"><span class="mkb-video-thumb-overlay"><i class="las la-play"></i><span>VIDEO</span></span></button>` : ''}
+      </div>` : ''}
     </div>
 
     <div class="aoud-product-summary">
@@ -1166,9 +1206,14 @@ app.get(['/admin/products', '/admin/products.php'], requireAdmin, (req, res) => 
   res.send(renderAdminLayout({ title: 'Products & Catalog Management', active: 'products', store, flash: req.query.msg, content: renderProductsAdmin(store, editProd, showForm) }));
 });
 
-app.post('/admin/products/save', requireAdmin, productUpload.single('main_image'), (req, res) => {
+app.post('/admin/products/save', requireAdmin, productMediaUpload.fields([
+  { name: 'main_image', maxCount: 1 },
+  { name: 'gallery_images', maxCount: 10 },
+  { name: 'product_video', maxCount: 1 }
+]), (req, res) => {
   const store = loadStore();
   const b = req.body;
+  const files = req.files || {};
   const id = Number(b.id || 0);
   const existing = id > 0 ? store.products.find(p => p.id === id) : null;
   const faqQs = Array.isArray(b.faq_q) ? b.faq_q : (b.faq_q ? [b.faq_q] : []);
@@ -1179,7 +1224,22 @@ app.post('/admin/products/save', requireAdmin, productUpload.single('main_image'
     const a = String(faqAs[i] || '').trim();
     if (q && a) faqs.push({ question: q, answer: a });
   }
-  const mainImg = req.file ? ('uploads/products/' + req.file.filename) : (b.existing_main_image || 'uploads/products/mkb-magenta-gharara.jpg');
+  const mainFile = files.main_image && files.main_image[0];
+  const mainImg = mainFile ? ('uploads/products/' + mainFile.filename) : (b.existing_main_image || 'uploads/products/mkb-magenta-gharara.jpg');
+
+  // Gallery images: preserve existing (minus checked removals) + append newly uploaded gallery files
+  const removeList = new Set(Array.isArray(b.remove_gallery) ? b.remove_gallery : (b.remove_gallery ? [b.remove_gallery] : []));
+  const prevGallery = existing && Array.isArray(existing.gallery_images) ? existing.gallery_images.filter(g => !removeList.has(g)) : [];
+  const uploadedGallery = (files.gallery_images || []).map(f => 'uploads/products/' + f.filename);
+  const galleryImages = Array.from(new Set([mainImg, ...prevGallery, ...uploadedGallery]));
+
+  // Product video: uploaded video > pasted URL > existing (unless remove_video checked)
+  const videoFile = files.product_video && files.product_video[0];
+  let videoUrl = existing ? (existing.video_url || '') : '';
+  if (b.remove_video) videoUrl = '';
+  if (String(b.video_url || '').trim()) videoUrl = String(b.video_url).trim();
+  if (videoFile) videoUrl = 'uploads/videos/' + videoFile.filename;
+
   const price = Number(b.price || 0);
   const salePrice = b.sale_price ? Number(b.sale_price) : null;
   const prodObj = {
@@ -1197,7 +1257,8 @@ app.post('/admin/products/save', requireAdmin, productUpload.single('main_image'
     short_description: String(b.short_description || '').trim(),
     description: String(b.description || '').trim(),
     main_image: mainImg,
-    gallery_images: existing ? Array.from(new Set([mainImg, ...(existing.gallery_images || [])])) : [mainImg],
+    gallery_images: galleryImages,
+    video_url: videoUrl,
     faqs,
     is_best_seller: Boolean(b.is_best_seller),
     is_new_arrival: Boolean(b.is_new_arrival),
@@ -1210,7 +1271,7 @@ app.post('/admin/products/save', requireAdmin, productUpload.single('main_image'
   if (existing) Object.assign(existing, prodObj);
   else store.products.push(prodObj);
   saveStore();
-  res.redirect('/admin/products?msg=' + encodeURIComponent(existing ? 'Product & FAQs updated.' : 'Product & FAQs published.'));
+  res.redirect('/admin/products?msg=' + encodeURIComponent(existing ? 'Product, gallery & video updated.' : 'Product, gallery & video published.'));
 });
 
 app.post('/admin/products/delete/:id', requireAdmin, (req, res) => {

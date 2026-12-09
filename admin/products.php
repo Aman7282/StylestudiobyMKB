@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $faqsJson = json_encode($faqs, JSON_UNESCAPED_UNICODE);
 
-        $mainImg = trim($_POST['existing_main_image'] ?? 'uploads/products/mkb-magenta-gharara.jpg');
+        $mainImg = trim($_POST['existing_main_image'] ?? 'uploads/products/mkb-formal-lilac-1.jpg');
         if (!empty($_FILES['main_image']['tmp_name'])) {
             $up = handleImageUpload($_FILES['main_image'], 'products');
             if ($up) $mainImg = $up;
@@ -130,7 +130,7 @@ $products = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEF
     <form method="POST" enctype="multipart/form-data">
         <input type="hidden" name="save_product" value="1">
         <input type="hidden" name="id" value="<?php echo (int)($editProd['id'] ?? 0); ?>">
-        <input type="hidden" name="existing_main_image" value="<?php echo htmlspecialchars($editProd['main_image'] ?? 'uploads/products/mkb-magenta-gharara.jpg'); ?>">
+        <input type="hidden" name="existing_main_image" value="<?php echo htmlspecialchars($editProd['main_image'] ?? 'uploads/products/mkb-formal-lilac-1.jpg'); ?>">
         <div class="admin-form-grid-2">
             <div>
                 <div class="admin-form-group"><label>Product Title *</label><input type="text" name="title" required value="<?php echo htmlspecialchars($editProd['title'] ?? ''); ?>" placeholder="e.g. Royal Rose Tissue Formal"></div>

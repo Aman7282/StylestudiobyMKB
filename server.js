@@ -829,7 +829,7 @@ app.get(['/about', '/about.php'], (req, res) => {
   const store = loadStore();
   const origin = getOrigin(req);
   const aboutDesc = 'Meet Moomana Khan Baloch, Founder of StyleStudioByMKB (Shop MKB). Discover our Lahore couture atelier, hand-embellished Pakistani craftsmanship, exact custom tailoring & worldwide shipping.';
-  const content = `<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>About Us</span></div><h1 class="aoud-page-title">The House of StyleStudioByMKB</h1><p class="aoud-page-subtitle">Founded by Moomana Khan Baloch — Bespoke Pakistani Couture, Ready-to-Ship Pret &amp; Worldwide Tailoring.</p></div></section><section class="aoud-section"><div class="aoud-container aoud-narrow-container"><div class="aoud-story-grid"><div class="aoud-story-img-col"><div class="aoud-story-img-card"><img src="/uploads/products/mkb-magenta-gharara.jpg" alt="StyleStudioByMKB Hand-Embellished Pakistani Couture by Moomana Khan Baloch"></div></div><div class="aoud-story-text-col"><span class="aoud-eyebrow-tag">OUR ATELIER &amp; FOUNDER</span><h2>Modern Pakistani Luxury &amp; Custom Tailoring</h2><p>Founded by <strong>Moomana Khan Baloch</strong> in Lahore, <strong>StyleStudioByMKB (Shop MKB)</strong> brings authentic Pakistani craftsmanship to clients worldwide. Our collections span Ready-to-Ship Pret, Casuals, Kaftans, Sarees, Replicas, Made-to-Order Formals, and heirloom Bridal Couture.</p><p style="margin-top:12px;">Every garment undergoes a multi-step quality inspection — verifying fabric purity, hand-worked embroidery finish, and exact inch measurements before dispatch.</p><ul style="margin:14px 0 0 18px;list-style:disc;color:#4a4743;line-height:1.8;"><li><strong>Direct Founder-Led Craftsmanship:</strong> Hand-finished in our Lahore studio using pure raw silk, organza, chiffon &amp; velvet.</li><li><strong>Exact Inch Custom Fit:</strong> Standard S–XXL plus full custom tailoring on every outfit.</li><li><strong>Verified Global Support:</strong> Worldwide tracked delivery with direct WhatsApp care (<strong>+92 325 4724620</strong>) &amp; email (<a href="mailto:moomanakhanbaloch@stylestudiobymkb.com">moomanakhanbaloch@stylestudiobymkb.com</a>).</li></ul><div class="aoud-hero-btns mt-20"><a href="/shop" class="aoud-btn aoud-btn-black">Explore Collections</a><a href="/custom-order" class="aoud-btn aoud-btn-outline">Customize Order</a></div></div></div><div class="mt-60">${renderWhatsAppCards(store)}</div></div></section>`;
+  const content = `<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>About Us</span></div><h1 class="aoud-page-title">The House of StyleStudioByMKB</h1><p class="aoud-page-subtitle">Founded by Moomana Khan Baloch — Bespoke Pakistani Couture, Ready-to-Ship Pret &amp; Worldwide Tailoring.</p></div></section><section class="aoud-section"><div class="aoud-container aoud-narrow-container"><div class="aoud-story-grid"><div class="aoud-story-img-col"><div class="aoud-story-img-card"><img src="/uploads/products/mkb-formal-lilac-1.jpg" alt="StyleStudioByMKB Hand-Embellished Pakistani Couture by Moomana Khan Baloch"></div></div><div class="aoud-story-text-col"><span class="aoud-eyebrow-tag">OUR ATELIER &amp; FOUNDER</span><h2>Modern Pakistani Luxury &amp; Custom Tailoring</h2><p>Founded by <strong>Moomana Khan Baloch</strong> in Lahore, <strong>StyleStudioByMKB (Shop MKB)</strong> brings authentic Pakistani craftsmanship to clients worldwide. Our collections span Ready-to-Ship Pret, Casuals, Kaftans, Sarees, Replicas, Made-to-Order Formals, and heirloom Bridal Couture.</p><p style="margin-top:12px;">Every garment undergoes a multi-step quality inspection — verifying fabric purity, hand-worked embroidery finish, and exact inch measurements before dispatch.</p><ul style="margin:14px 0 0 18px;list-style:disc;color:#4a4743;line-height:1.8;"><li><strong>Direct Founder-Led Craftsmanship:</strong> Hand-finished in our Lahore studio using pure raw silk, organza, chiffon &amp; velvet.</li><li><strong>Exact Inch Custom Fit:</strong> Standard S–XXL plus full custom tailoring on every outfit.</li><li><strong>Verified Global Support:</strong> Worldwide tracked delivery with direct WhatsApp care (<strong>+92 325 4724620</strong>) &amp; email (<a href="mailto:moomanakhanbaloch@stylestudiobymkb.com">moomanakhanbaloch@stylestudiobymkb.com</a>).</li></ul><div class="aoud-hero-btns mt-20"><a href="/shop" class="aoud-btn aoud-btn-black">Explore Collections</a><a href="/custom-order" class="aoud-btn aoud-btn-outline">Customize Order</a></div></div></div><div class="mt-60">${renderWhatsAppCards(store)}</div></div></section>`;
   res.send(pageShell(req, res, {
     title: 'About StyleStudioByMKB',
     metaTitle: 'About StyleStudioByMKB — Founder Moomana Khan Baloch & Lahore Couture Atelier',
@@ -853,46 +853,77 @@ app.get(['/custom-order', '/custom-order.php'], (req, res) => {
   const preCat = String(req.query.category || (preProd ? (categories.find(c => c.id === preProd.category_id)?.name || '') : 'Formals (Made to Order)'));
 
   const content = `
-<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>Customize Order</span></div><h1 class="aoud-page-title">Bespoke &amp; Custom Order Studio</h1><p class="aoud-page-subtitle">Tailor any Formals, Bridal Couture, Saree, Kaftan, Pret, or custom inspiration to your exact inches.</p></div></section>
-<section class="aoud-section"><div class="aoud-container"><div class="mkb-custom-order-layout">
-  <form method="POST" action="/custom-order" enctype="multipart/form-data" class="mkb-custom-form-card">
+<section class="aoud-page-header"><div class="aoud-container"><div class="aoud-breadcrumb"><a href="/">Home</a><span>/</span><span>Customize Order</span></div><h1 class="aoud-page-title">Bespoke &amp; Custom Order Studio</h1><p class="aoud-page-subtitle">Tailor any Formals, Festive Wear, Bridal Couture, Saree, Kaftan, or custom inspiration to your exact inches.</p></div></section>
+<section class="aoud-section"><div class="aoud-container">
+<div class="mkb-co-steps-bar" aria-label="Custom Order Steps">
+  <div class="mkb-co-step-pill"><span class="step-badge">1</span><div><strong>Design &amp; Fabric</strong><small>Pick outfit style or upload inspiration</small></div></div>
+  <div class="mkb-co-step-pill"><span class="step-badge">2</span><div><strong>Visual Fit &amp; Inches</strong><small>Auto-fill S–XXL or see diagram guide</small></div></div>
+  <div class="mkb-co-step-pill"><span class="step-badge">3</span><div><strong>Confirm &amp; Tailoring</strong><small>Review live summary &amp; submit</small></div></div>
+</div>
+<div class="mkb-custom-order-layout">
+  <form method="POST" action="/custom-order" enctype="multipart/form-data" class="mkb-custom-form-card" id="mkbCustomOrderForm">
     <div class="mkb-form-section">
       <div class="mkb-step-heading"><span class="mkb-step-num">1</span><div><h3>Outfit Category &amp; Design Inspiration</h3><p>Select a Shop MKB category, pick an existing design, or upload your own inspiration photo.</p></div></div>
       <div class="aoud-form-row">
-        <div class="aoud-form-group"><label>Category *</label><select name="category_name" required>${categories.map(c => `<option value="${esc(c.name)}" ${preCat === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
-        <div class="aoud-form-group"><label>Existing Catalog Design (Optional)</label><select name="product_id"><option value="">— Fully Custom / Own Design —</option>${products.map(p => `<option value="${p.id}" ${preId === p.id ? 'selected' : ''}>${esc(p.title)} (${esc(p.sku)})</option>`).join('')}</select></div>
+        <div class="aoud-form-group"><label>Category *</label><select name="category_name" id="coCategorySelect" required>${categories.map(c => `<option value="${esc(c.name)}" ${preCat === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+        <div class="aoud-form-group"><label>Existing Catalog Design (Optional)</label><select name="product_id" id="coProductSelect"><option value="" data-image="" data-fabric="" data-color="">— Fully Custom / Own Design —</option>${products.map(p => `<option value="${p.id}" data-image="${esc(asset(p.main_image))}" data-fabric="${esc(p.fabric || '')}" data-color="${esc(p.color || '')}" ${preId === p.id ? 'selected' : ''}>${esc(p.title)} (${esc(p.sku)})</option>`).join('')}</select></div>
       </div>
       <div class="aoud-form-row">
-        <div class="aoud-form-group"><label>Fabric Preference</label><input type="text" name="fabric_preference" value="${esc(preProd ? preProd.fabric : '')}" placeholder="Pure Organza, Raw Silk, Velvet..."></div>
-        <div class="aoud-form-group"><label>Color Preference</label><input type="text" name="color_preference" value="${esc(preProd ? preProd.color : '')}" placeholder="Rani Magenta, Emerald, Ivory..."></div>
+        <div class="aoud-form-group">
+          <label>Fabric Preference</label>
+          <input type="text" name="fabric_preference" id="coFabricInput" value="${esc(preProd ? preProd.fabric : '')}" placeholder="Pure Organza, Raw Silk, Velvet...">
+          <div class="mkb-chip-row">${['Pure Raw Silk','Micro Velvet','Tissue Organza','Crinkle Chiffon'].map(fc => `<button type="button" class="mkb-quick-chip js-chip-fill" data-target="coFabricInput" data-val="${fc}">${fc}</button>`).join('')}</div>
+        </div>
+        <div class="aoud-form-group">
+          <label>Color Preference</label>
+          <input type="text" name="color_preference" id="coColorInput" value="${esc(preProd ? preProd.color : '')}" placeholder="Midnight Navy, Deep Crimson, Ivory...">
+          <div class="mkb-chip-row">${['Midnight Navy','Deep Crimson','Ivory Pearl','Emerald Teal'].map(cc => `<button type="button" class="mkb-quick-chip js-chip-fill" data-target="coColorInput" data-val="${cc}">${cc}</button>`).join('')}</div>
+        </div>
       </div>
       <div class="aoud-form-row">
         <div class="aoud-form-group"><label>Target Event Date</label><input type="date" name="event_date"></div>
         <div class="aoud-form-group"><label>Budget Range (PKR)</label><select name="budget_range"><option value="">Optional</option><option>PKR 15,000 - 30,000</option><option>PKR 30,000 - 60,000</option><option>PKR 60,000 - 120,000</option><option>PKR 120,000+ (Bridal Couture)</option></select></div>
       </div>
-      <div class="aoud-form-group"><label>Upload Reference Photo (Optional)</label><input type="file" name="reference_image_file" accept="image/*" class="mkb-file-input">${preProd ? `<input type="hidden" name="reference_image" value="${esc(preProd.main_image)}">` : ''}</div>
+      <div class="aoud-form-group">
+        <label>Upload Reference / Inspiration Photo (Optional)</label>
+        <div class="mkb-co-upload-zone">
+          <div class="mkb-co-upload-thumb" id="coUploadThumb"><i class="las la-image"></i></div>
+          <div class="mkb-co-upload-meta">
+            <input type="file" name="reference_image_file" id="coFileInput" accept="image/*" class="mkb-file-input">
+            <small>Instant preview updates in the sidebar — share any outfit photo, neck style, or color sample.</small>
+          </div>
+        </div>
+        ${preProd ? `<input type="hidden" name="reference_image" value="${esc(preProd.main_image)}">` : ''}
+      </div>
     </div>
     <div class="mkb-form-section">
-      <div class="mkb-step-heading"><span class="mkb-step-num">2</span><div><h3>Your Measurements (Inches)</h3><p>Tap a standard size to pre-fill from the Official Size Chart, then adjust any inch.</p></div></div>
-      <div class="mkb-prefill-bar"><span>Quick Pre-Fill from Official Chart:</span><div class="mkb-prefill-btns">${['Small','Medium','Large','XL','XXL'].map(s => `<button type="button" class="mkb-prefill-pill js-prefill-size" data-size="${s}">${s}</button>`).join('')}<button type="button" class="mkb-prefill-pill outline js-open-size-chart"><i class="las la-ruler"></i> Full Chart</button></div><input type="hidden" name="base_size" id="coBaseSize" value="Custom"></div>
+      <div class="mkb-step-heading"><span class="mkb-step-num">2</span><div><h3>Visual Fit Guide &amp; Measurements (Inches)</h3><p>Tap a standard size to pre-fill every inch, or tap any box below to see where to measure on the diagram.</p></div></div>
+      <div class="mkb-prefill-bar"><span>Quick Pre-Fill from Official Chart:</span><div class="mkb-prefill-btns">${['Small','Medium','Large','XL','XXL'].map(s => `<button type="button" class="mkb-prefill-pill js-prefill-size" data-size="${s}">${s}</button>`).join('')}<button type="button" class="mkb-prefill-pill outline js-open-size-chart"><i class="las la-ruler"></i> Full Inch Table</button></div><input type="hidden" name="base_size" id="coBaseSize" value="Custom"></div>
+      <div class="mkb-co-diagram-card">
+        <div class="mkb-co-diagram-head"><strong><i class="las la-ruler-combined"></i> Visual Fit Guide (Inches)</strong><span class="mkb-co-active-tip" id="coActiveTip">Click any measurement field below to highlight its exact position.</span></div>
+        <div class="mkb-co-diagram-grid">
+          <div class="mkb-co-svg-box"><h5>Shirt / Kameez</h5><svg viewBox="0 0 220 220" class="mkb-co-svg" aria-label="Shirt Measurement Diagram"><path d="M72,22 L148,22 L198,86 L176,102 L152,66 L152,202 L68,202 L68,66 L44,102 L22,86 Z" fill="#fbfaf8" stroke="#161616" stroke-width="2" stroke-linejoin="round"/><path d="M92,22 Q110,40 128,22" fill="none" stroke="#161616" stroke-width="1.6"/><line x1="72" y1="22" x2="148" y2="22" class="mkb-svg-guide" data-part="shoulder"/><text x="110" y="14" text-anchor="middle" class="mkb-svg-label" data-part="shoulder" id="svgValShoulder">Shoulder</text><line x1="68" y1="68" x2="152" y2="68" class="mkb-svg-guide" data-part="chest"/><text x="110" y="63" text-anchor="middle" class="mkb-svg-label" data-part="chest" id="svgValChest">Chest</text><line x1="70" y1="106" x2="150" y2="106" class="mkb-svg-guide" data-part="waist"/><text x="110" y="101" text-anchor="middle" class="mkb-svg-label" data-part="waist" id="svgValWaist">Waist</text><line x1="68" y1="146" x2="152" y2="146" class="mkb-svg-guide" data-part="hip"/><text x="110" y="141" text-anchor="middle" class="mkb-svg-label" data-part="hip" id="svgValHip">Hip</text><line x1="68" y1="196" x2="152" y2="196" class="mkb-svg-guide" data-part="daman"/><text x="110" y="214" text-anchor="middle" class="mkb-svg-label" data-part="daman" id="svgValDaman">Daman</text><line x1="154" y1="26" x2="194" y2="82" class="mkb-svg-guide" data-part="sleeves"/><text x="182" y="48" text-anchor="middle" class="mkb-svg-label" data-part="sleeves" id="svgValSleeves">Sleeves</text><path d="M68,26 Q56,48 68,66" fill="none" class="mkb-svg-guide" data-part="arm_hole"/><line x1="56" y1="22" x2="56" y2="202" class="mkb-svg-guide" data-part="shirt_length"/></svg></div>
+          <div class="mkb-co-svg-box"><h5>Trouser / Bottom</h5><svg viewBox="0 0 220 220" class="mkb-co-svg" aria-label="Trouser Measurement Diagram"><path d="M72,22 L148,22 L158,202 L122,202 L110,92 L98,202 L62,202 Z" fill="#fbfaf8" stroke="#161616" stroke-width="2" stroke-linejoin="round"/><line x1="72" y1="22" x2="148" y2="22" class="mkb-svg-guide" data-part="belt_lastic"/><text x="110" y="14" text-anchor="middle" class="mkb-svg-label" data-part="belt_lastic" id="svgValBelt">Belt (Lastic)</text><line x1="110" y1="22" x2="110" y2="90" class="mkb-svg-guide" data-part="fly"/><text x="110" y="56" text-anchor="middle" class="mkb-svg-label" data-part="fly">Fly</text><line x1="67" y1="106" x2="103" y2="106" class="mkb-svg-guide" data-part="thigh"/><text x="85" y="120" text-anchor="middle" class="mkb-svg-label" data-part="thigh">Thigh</text><line x1="62" y1="196" x2="98" y2="196" class="mkb-svg-guide" data-part="bottom"/><text x="80" y="214" text-anchor="middle" class="mkb-svg-label" data-part="bottom">Bottom</text><line x1="168" y1="22" x2="168" y2="202" class="mkb-svg-guide" data-part="trouser_length"/><text x="190" y="114" text-anchor="middle" class="mkb-svg-label" data-part="trouser_length" id="svgValTrLen">Len</text></svg></div>
+        </div>
+      </div>
       <h4 class="mkb-measure-subhead">1. Shirt Measurements (Inches)</h4>
       <div class="mkb-measure-inputs-grid">
-        <div class="aoud-form-group"><label>Shoulder</label><input type="text" name="shoulder" id="coShoulder" placeholder="15"></div>
-        <div class="aoud-form-group"><label>Arm Hole</label><input type="text" name="arm_hole" id="coArmHole" placeholder="10"></div>
-        <div class="aoud-form-group"><label>Chest</label><input type="text" name="chest" id="coChest" placeholder="21"></div>
-        <div class="aoud-form-group"><label>Waist</label><input type="text" name="waist" id="coWaist" placeholder="20"></div>
-        <div class="aoud-form-group"><label>Sleeves</label><input type="text" name="sleeves" id="coSleeves" placeholder="20"></div>
-        <div class="aoud-form-group"><label>Hip</label><input type="text" name="hip" id="coHip" placeholder="23"></div>
-        <div class="aoud-form-group"><label>Daman</label><input type="text" name="daman" id="coDaman" placeholder="25"></div>
-        <div class="aoud-form-group"><label>Shirt Length</label><input type="text" name="shirt_length" id="coShirtLength" placeholder="46"></div>
+        <div class="aoud-form-group"><label>Shoulder</label><input type="text" name="shoulder" id="coShoulder" data-measure="shoulder" placeholder="15"></div>
+        <div class="aoud-form-group"><label>Arm Hole</label><input type="text" name="arm_hole" id="coArmHole" data-measure="arm_hole" placeholder="10"></div>
+        <div class="aoud-form-group"><label>Chest</label><input type="text" name="chest" id="coChest" data-measure="chest" placeholder="21"></div>
+        <div class="aoud-form-group"><label>Waist</label><input type="text" name="waist" id="coWaist" data-measure="waist" placeholder="20"></div>
+        <div class="aoud-form-group"><label>Sleeves</label><input type="text" name="sleeves" id="coSleeves" data-measure="sleeves" placeholder="20"></div>
+        <div class="aoud-form-group"><label>Hip</label><input type="text" name="hip" id="coHip" data-measure="hip" placeholder="23"></div>
+        <div class="aoud-form-group"><label>Daman</label><input type="text" name="daman" id="coDaman" data-measure="daman" placeholder="25"></div>
+        <div class="aoud-form-group"><label>Shirt Length</label><input type="text" name="shirt_length" id="coShirtLength" data-measure="shirt_length" placeholder="46"></div>
       </div>
       <h4 class="mkb-measure-subhead">2. Trouser / Bottom Measurements (Inches)</h4>
       <div class="mkb-measure-inputs-grid">
-        <div class="aoud-form-group"><label>Belt (Lastic)</label><input type="text" name="belt_lastic" id="coBelt" placeholder="24"></div>
-        <div class="aoud-form-group"><label>Fly</label><input type="text" name="fly" id="coFly" placeholder="14"></div>
-        <div class="aoud-form-group"><label>Thigh</label><input type="text" name="thigh" id="coThigh" placeholder="12"></div>
-        <div class="aoud-form-group"><label>Bottom</label><input type="text" name="bottom" id="coBottom" placeholder="6.5"></div>
-        <div class="aoud-form-group"><label>Length</label><input type="text" name="trouser_length" id="coTrLength" placeholder="39"></div>
+        <div class="aoud-form-group"><label>Belt (Lastic)</label><input type="text" name="belt_lastic" id="coBelt" data-measure="belt_lastic" placeholder="24"></div>
+        <div class="aoud-form-group"><label>Fly</label><input type="text" name="fly" id="coFly" data-measure="fly" placeholder="14"></div>
+        <div class="aoud-form-group"><label>Thigh</label><input type="text" name="thigh" id="coThigh" data-measure="thigh" placeholder="12"></div>
+        <div class="aoud-form-group"><label>Bottom</label><input type="text" name="bottom" id="coBottom" data-measure="bottom" placeholder="6.5"></div>
+        <div class="aoud-form-group"><label>Length</label><input type="text" name="trouser_length" id="coTrLength" data-measure="trouser_length" placeholder="39"></div>
         <div class="aoud-form-group"><label>Lastic Style</label><select name="lastic_style" id="coLasticStyle"><option>Half</option><option>Full</option><option>Drawstring / Belt</option></select></div>
       </div>
       <div class="aoud-form-group"><label>Embroidery, Neckline &amp; Tailoring Notes</label><textarea name="customization_notes" rows="3"></textarea></div>
@@ -900,12 +931,24 @@ app.get(['/custom-order', '/custom-order.php'], (req, res) => {
     <div class="mkb-form-section">
       <div class="mkb-step-heading"><span class="mkb-step-num">3</span><div><h3>Your Contact &amp; Delivery Details</h3></div></div>
       <div class="aoud-form-row"><div class="aoud-form-group"><label>Full Name *</label><input type="text" name="customer_name" required></div><div class="aoud-form-group"><label>WhatsApp / Phone *</label><input type="tel" name="customer_phone" required></div></div>
-      <div class="aoud-form-row"><div class="aoud-form-group"><label>City *</label><input type="text" name="customer_city" required></div><div class="aoud-form-group"><label>Email (Optional)</label><input type="email" name="customer_email"></div></div>
+      <div class="aoud-form-row"><div class="aoud-form-group"><label>City &amp; Country *</label><input type="text" name="customer_city" required placeholder="Lahore, London, Dubai..."></div><div class="aoud-form-group"><label>Email (Optional)</label><input type="email" name="customer_email"></div></div>
       <div class="aoud-form-group"><label>Delivery Address</label><input type="text" name="customer_address"></div>
       <button type="submit" class="aoud-btn aoud-btn-black aoud-btn-full"><i class="las la-check-circle"></i> Submit Bespoke Custom Order Request</button>
     </div>
   </form>
-  <aside class="mkb-custom-sidebar"><div class="mkb-sidebar-card">${renderWhatsAppCards(store)}</div></aside>
+  <aside class="mkb-custom-sidebar">
+    <div class="mkb-co-summary-card">
+      <div class="mkb-co-summary-head"><h4>Your Bespoke Preview</h4><span class="mkb-co-live-badge" id="sumSizeVal">Custom</span></div>
+      <div class="mkb-co-summary-preview" id="coSummaryPreview"></div>
+      <div class="mkb-co-summary-rows">
+        <div class="mkb-co-summary-row"><span>Category</span><strong id="sumCatVal">Formals (Made to Order)</strong></div>
+        <div class="mkb-co-summary-row"><span>Fabric</span><strong id="sumFabricVal">Atelier Selection</strong></div>
+        <div class="mkb-co-summary-row"><span>Shade</span><strong id="sumColorVal">Custom / As Pictured</strong></div>
+        <div class="mkb-co-summary-row"><span>Inches</span><strong id="sumQuickMeasures">Tap S–XXL or enter inches</strong></div>
+      </div>
+    </div>
+    <div class="mkb-sidebar-card">${renderWhatsAppCards(store)}</div>
+  </aside>
 </div></div></section>`;
   const origin = getOrigin(req);
   res.send(pageShell(req, res, {
@@ -1240,7 +1283,7 @@ app.post('/admin/products/save', requireAdmin, productMediaUpload.fields([
     if (q && a) faqs.push({ question: q, answer: a });
   }
   const mainFile = files.main_image && files.main_image[0];
-  const mainImg = mainFile ? ('uploads/products/' + mainFile.filename) : (b.existing_main_image || 'uploads/products/mkb-magenta-gharara.jpg');
+  const mainImg = mainFile ? ('uploads/products/' + mainFile.filename) : (b.existing_main_image || 'uploads/products/mkb-formal-lilac-1.jpg');
 
   // Gallery images: preserve existing (minus checked removals) + append newly uploaded gallery files
   const removeList = new Set(Array.isArray(b.remove_gallery) ? b.remove_gallery : (b.remove_gallery ? [b.remove_gallery] : []));
@@ -1353,7 +1396,7 @@ app.post('/admin/settings/add-category', requireAdmin, (req, res) => {
     store.categories.push({
       id: nextId(store.categories), name, slug: slugify(name),
       subtitle: String(req.body.subtitle || '').trim(), button_text: 'Shop Now',
-      image: 'uploads/products/mkb-magenta-gharara.jpg', is_featured: false,
+      image: 'uploads/products/mkb-formal-lilac-1.jpg', is_featured: false,
       is_made_to_order: Boolean(req.body.is_made_to_order), sort_order: store.categories.length + 1
     });
     saveStore();

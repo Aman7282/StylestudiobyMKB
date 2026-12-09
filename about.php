@@ -43,7 +43,7 @@ require_once __DIR__ . '/includes/header.php';
 <section class="aoud-section">
     <div class="aoud-container aoud-narrow-container">
         <div class="aoud-story-grid">
-            <div class="aoud-story-img-col"><div class="aoud-story-img-card"><img src="<?php echo assetUrl('uploads/products/mkb-magenta-gharara.jpg'); ?>" alt="StyleStudioByMKB Hand-Embellished Pakistani Couture by Moomana Khan Baloch"></div></div>
+            <div class="aoud-story-img-col"><div class="aoud-story-img-card"><img src="<?php echo assetUrl('uploads/products/mkb-formal-lilac-1.jpg'); ?>" alt="StyleStudioByMKB Hand-Embellished Pakistani Couture by Moomana Khan Baloch"></div></div>
             <div class="aoud-story-text-col">
                 <span class="aoud-eyebrow-tag">OUR ATELIER &amp; FOUNDER</span>
                 <h2>Modern Pakistani Luxury &amp; Custom Tailoring</h2>

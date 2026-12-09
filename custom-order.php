@@ -145,15 +145,20 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         <?php else: ?>
             <?php if ($errorMsg): ?><div class="aoud-alert-error"><?php echo htmlspecialchars($errorMsg); ?></div><?php endif; ?>
+            <div class="mkb-co-steps-bar" aria-label="Custom Order Steps">
+                <div class="mkb-co-step-pill"><span class="step-badge">1</span><div><strong>Design &amp; Fabric</strong><small>Pick outfit style or upload inspiration</small></div></div>
+                <div class="mkb-co-step-pill"><span class="step-badge">2</span><div><strong>Visual Fit &amp; Inches</strong><small>Auto-fill S–XXL or see diagram guide</small></div></div>
+                <div class="mkb-co-step-pill"><span class="step-badge">3</span><div><strong>Confirm &amp; Tailoring</strong><small>Review live summary &amp; submit</small></div></div>
+            </div>
             <div class="mkb-custom-order-layout">
-                <form method="POST" action="<?php echo assetUrl('custom-order.php'); ?>" enctype="multipart/form-data" class="mkb-custom-form-card">
+                <form method="POST" action="<?php echo assetUrl('custom-order.php'); ?>" enctype="multipart/form-data" class="mkb-custom-form-card" id="mkbCustomOrderForm">
                     <input type="hidden" name="submit_custom_order" value="1">
                     <div class="mkb-form-section">
                         <div class="mkb-step-heading"><span class="mkb-step-num">1</span><div><h3>Outfit Category &amp; Design Inspiration</h3><p>Select a Shop MKB category, pick an existing design, or upload your own inspiration photo.</p></div></div>
                         <div class="aoud-form-row">
                             <div class="aoud-form-group">
                                 <label>Category *</label>
-                                <select name="category_name" required>
+                                <select name="category_name" id="coCategorySelect" required>
                                     <?php foreach ($categories as $cat): ?>
                                         <option value="<?php echo htmlspecialchars($cat['name']); ?>" <?php echo ($preCategory ?: 'Formals (Made to Order)') === $cat['name'] ? 'selected' : ''; ?>><?php echo htmlspecialchars($cat['name']); ?></option>
                                     <?php endforeach; ?>
@@ -161,17 +166,33 @@ require_once __DIR__ . '/includes/header.php';
                             </div>
                             <div class="aoud-form-group">
                                 <label>Existing Catalog Design (Optional)</label>
-                                <select name="product_id">
-                                    <option value="">— Fully Custom / Own Design —</option>
+                                <select name="product_id" id="coProductSelect">
+                                    <option value="" data-image="" data-fabric="" data-color="">— Fully Custom / Own Design —</option>
                                     <?php foreach ($catalogProducts as $cp): ?>
-                                        <option value="<?php echo (int)$cp['id']; ?>" <?php echo $preProductId === (int)$cp['id'] ? 'selected' : ''; ?>><?php echo htmlspecialchars($cp['title'] . ' (' . $cp['sku'] . ')'); ?></option>
+                                        <option value="<?php echo (int)$cp['id']; ?>" data-image="<?php echo htmlspecialchars(assetUrl($cp['main_image'])); ?>" data-fabric="<?php echo htmlspecialchars($cp['fabric'] ?? ''); ?>" data-color="<?php echo htmlspecialchars($cp['color'] ?? ''); ?>" <?php echo $preProductId === (int)$cp['id'] ? 'selected' : ''; ?>><?php echo htmlspecialchars($cp['title'] . ' (' . $cp['sku'] . ')'); ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
                         </div>
                         <div class="aoud-form-row">
-                            <div class="aoud-form-group"><label>Fabric Preference</label><input type="text" name="fabric_preference" placeholder="e.g. Pure Organza, Raw Silk, Chiffon" value="<?php echo htmlspecialchars($preProduct['fabric'] ?? ''); ?>"></div>
-                            <div class="aoud-form-group"><label>Color Preference</label><input type="text" name="color_preference" placeholder="e.g. Ivory Gold, Ice Mint, Deep Crimson" value="<?php echo htmlspecialchars($preProduct['color'] ?? ''); ?>"></div>
+                            <div class="aoud-form-group">
+                                <label>Fabric Preference</label>
+                                <input type="text" name="fabric_preference" id="coFabricInput" placeholder="e.g. Pure Organza, Raw Silk, Velvet" value="<?php echo htmlspecialchars($preProduct['fabric'] ?? ''); ?>">
+                                <div class="mkb-chip-row">
+                                    <?php foreach (['Pure Raw Silk', 'Micro Velvet', 'Tissue Organza', 'Crinkle Chiffon'] as $fc): ?>
+                                        <button type="button" class="mkb-quick-chip js-chip-fill" data-target="coFabricInput" data-val="<?php echo $fc; ?>"><?php echo $fc; ?></button>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                            <div class="aoud-form-group">
+                                <label>Color Preference</label>
+                                <input type="text" name="color_preference" id="coColorInput" placeholder="e.g. Midnight Navy, Deep Emerald, Ivory" value="<?php echo htmlspecialchars($preProduct['color'] ?? ''); ?>">
+                                <div class="mkb-chip-row">
+                                    <?php foreach (['Midnight Navy', 'Deep Crimson', 'Ivory Pearl', 'Emerald Teal'] as $cc): ?>
+                                        <button type="button" class="mkb-quick-chip js-chip-fill" data-target="coColorInput" data-val="<?php echo $cc; ?>"><?php echo $cc; ?></button>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
                         </div>
                         <div class="aoud-form-row">
                             <div class="aoud-form-group"><label>Target Event / Delivery Date</label><input type="date" name="event_date"></div>
@@ -188,13 +209,19 @@ require_once __DIR__ . '/includes/header.php';
                         </div>
                         <div class="aoud-form-group">
                             <label>Upload Reference / Inspiration Photo (Optional)</label>
-                            <input type="file" name="reference_image_file" accept="image/*" class="mkb-file-input">
+                            <div class="mkb-co-upload-zone">
+                                <div class="mkb-co-upload-thumb" id="coUploadThumb"><i class="las la-image"></i></div>
+                                <div class="mkb-co-upload-meta">
+                                    <input type="file" name="reference_image_file" id="coFileInput" accept="image/*" class="mkb-file-input">
+                                    <small>Instant preview updates in the sidebar — share any outfit photo, neck style, or color sample.</small>
+                                </div>
+                            </div>
                             <?php if ($preProduct): ?><input type="hidden" name="reference_image" value="<?php echo htmlspecialchars($preProduct['main_image']); ?>"><?php endif; ?>
                         </div>
                     </div>
 
                     <div class="mkb-form-section">
-                        <div class="mkb-step-heading"><span class="mkb-step-num">2</span><div><h3>Your Measurements (Inches)</h3><p>Tap a standard size to pre-fill from the Official Size Chart, then tweak any inch.</p></div></div>
+                        <div class="mkb-step-heading"><span class="mkb-step-num">2</span><div><h3>Visual Fit Guide &amp; Measurements (Inches)</h3><p>Tap a standard size to pre-fill every inch, or tap any box below to see where to measure on the diagram.</p></div></div>
                         <div class="mkb-prefill-bar">
                             <span>Quick Pre-Fill from Official Chart:</span>
                             <div class="mkb-prefill-btns">
@@ -203,30 +230,77 @@ require_once __DIR__ . '/includes/header.php';
                                 <button type="button" class="mkb-prefill-pill js-prefill-size" data-size="Large">Large</button>
                                 <button type="button" class="mkb-prefill-pill js-prefill-size" data-size="XL">XL</button>
                                 <button type="button" class="mkb-prefill-pill js-prefill-size" data-size="XXL">XXL</button>
-                                <button type="button" class="mkb-prefill-pill outline js-open-size-chart"><i class="las la-ruler"></i> View Full Chart</button>
+                                <button type="button" class="mkb-prefill-pill outline js-open-size-chart"><i class="las la-ruler"></i> Full Inch Table</button>
                             </div>
                             <input type="hidden" name="base_size" id="coBaseSize" value="Custom">
                         </div>
 
+                        <!-- Interactive Visual Shirt & Trouser Diagram -->
+                        <div class="mkb-co-diagram-card">
+                            <div class="mkb-co-diagram-head">
+                                <strong><i class="las la-ruler-combined"></i> Visual Fit Guide (Inches)</strong>
+                                <span class="mkb-co-active-tip" id="coActiveTip">Click any measurement field below to highlight its exact position.</span>
+                            </div>
+                            <div class="mkb-co-diagram-grid">
+                                <div class="mkb-co-svg-box">
+                                    <h5>Shirt / Kameez</h5>
+                                    <svg viewBox="0 0 220 220" class="mkb-co-svg" aria-label="Shirt Measurement Diagram">
+                                        <path d="M72,22 L148,22 L198,86 L176,102 L152,66 L152,202 L68,202 L68,66 L44,102 L22,86 Z" fill="#fbfaf8" stroke="#161616" stroke-width="2" stroke-linejoin="round"/>
+                                        <path d="M92,22 Q110,40 128,22" fill="none" stroke="#161616" stroke-width="1.6"/>
+                                        <line x1="72" y1="22" x2="148" y2="22" class="mkb-svg-guide" data-part="shoulder"/>
+                                        <text x="110" y="14" text-anchor="middle" class="mkb-svg-label" data-part="shoulder" id="svgValShoulder">Shoulder</text>
+                                        <line x1="68" y1="68" x2="152" y2="68" class="mkb-svg-guide" data-part="chest"/>
+                                        <text x="110" y="63" text-anchor="middle" class="mkb-svg-label" data-part="chest" id="svgValChest">Chest</text>
+                                        <line x1="70" y1="106" x2="150" y2="106" class="mkb-svg-guide" data-part="waist"/>
+                                        <text x="110" y="101" text-anchor="middle" class="mkb-svg-label" data-part="waist" id="svgValWaist">Waist</text>
+                                        <line x1="68" y1="146" x2="152" y2="146" class="mkb-svg-guide" data-part="hip"/>
+                                        <text x="110" y="141" text-anchor="middle" class="mkb-svg-label" data-part="hip" id="svgValHip">Hip</text>
+                                        <line x1="68" y1="196" x2="152" y2="196" class="mkb-svg-guide" data-part="daman"/>
+                                        <text x="110" y="214" text-anchor="middle" class="mkb-svg-label" data-part="daman" id="svgValDaman">Daman</text>
+                                        <line x1="154" y1="26" x2="194" y2="82" class="mkb-svg-guide" data-part="sleeves"/>
+                                        <text x="182" y="48" text-anchor="middle" class="mkb-svg-label" data-part="sleeves" id="svgValSleeves">Sleeves</text>
+                                        <path d="M68,26 Q56,48 68,66" fill="none" class="mkb-svg-guide" data-part="arm_hole"/>
+                                        <line x1="56" y1="22" x2="56" y2="202" class="mkb-svg-guide" data-part="shirt_length"/>
+                                    </svg>
+                                </div>
+                                <div class="mkb-co-svg-box">
+                                    <h5>Trouser / Bottom</h5>
+                                    <svg viewBox="0 0 220 220" class="mkb-co-svg" aria-label="Trouser Measurement Diagram">
+                                        <path d="M72,22 L148,22 L158,202 L122,202 L110,92 L98,202 L62,202 Z" fill="#fbfaf8" stroke="#161616" stroke-width="2" stroke-linejoin="round"/>
+                                        <line x1="72" y1="22" x2="148" y2="22" class="mkb-svg-guide" data-part="belt_lastic"/>
+                                        <text x="110" y="14" text-anchor="middle" class="mkb-svg-label" data-part="belt_lastic" id="svgValBelt">Belt (Lastic)</text>
+                                        <line x1="110" y1="22" x2="110" y2="90" class="mkb-svg-guide" data-part="fly"/>
+                                        <text x="110" y="56" text-anchor="middle" class="mkb-svg-label" data-part="fly">Fly</text>
+                                        <line x1="67" y1="106" x2="103" y2="106" class="mkb-svg-guide" data-part="thigh"/>
+                                        <text x="85" y="120" text-anchor="middle" class="mkb-svg-label" data-part="thigh">Thigh</text>
+                                        <line x1="62" y1="196" x2="98" y2="196" class="mkb-svg-guide" data-part="bottom"/>
+                                        <text x="80" y="214" text-anchor="middle" class="mkb-svg-label" data-part="bottom">Bottom</text>
+                                        <line x1="168" y1="22" x2="168" y2="202" class="mkb-svg-guide" data-part="trouser_length"/>
+                                        <text x="190" y="114" text-anchor="middle" class="mkb-svg-label" data-part="trouser_length" id="svgValTrLen">Len</text>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
                         <h4 class="mkb-measure-subhead">1. Shirt Measurements (Inches)</h4>
                         <div class="mkb-measure-inputs-grid">
-                            <div class="aoud-form-group"><label>Shoulder</label><input type="text" name="shoulder" id="coShoulder" placeholder="e.g. 15"></div>
-                            <div class="aoud-form-group"><label>Arm Hole</label><input type="text" name="arm_hole" id="coArmHole" placeholder="e.g. 10"></div>
-                            <div class="aoud-form-group"><label>Chest</label><input type="text" name="chest" id="coChest" placeholder="e.g. 21"></div>
-                            <div class="aoud-form-group"><label>Waist</label><input type="text" name="waist" id="coWaist" placeholder="e.g. 20"></div>
-                            <div class="aoud-form-group"><label>Sleeves</label><input type="text" name="sleeves" id="coSleeves" placeholder="e.g. 20"></div>
-                            <div class="aoud-form-group"><label>Hip</label><input type="text" name="hip" id="coHip" placeholder="e.g. 23"></div>
-                            <div class="aoud-form-group"><label>Daman</label><input type="text" name="daman" id="coDaman" placeholder="e.g. 25"></div>
-                            <div class="aoud-form-group"><label>Shirt Length</label><input type="text" name="shirt_length" id="coShirtLength" placeholder="e.g. 46"></div>
+                            <div class="aoud-form-group"><label>Shoulder</label><input type="text" name="shoulder" id="coShoulder" data-measure="shoulder" placeholder="e.g. 15"></div>
+                            <div class="aoud-form-group"><label>Arm Hole</label><input type="text" name="arm_hole" id="coArmHole" data-measure="arm_hole" placeholder="e.g. 10"></div>
+                            <div class="aoud-form-group"><label>Chest</label><input type="text" name="chest" id="coChest" data-measure="chest" placeholder="e.g. 21"></div>
+                            <div class="aoud-form-group"><label>Waist</label><input type="text" name="waist" id="coWaist" data-measure="waist" placeholder="e.g. 20"></div>
+                            <div class="aoud-form-group"><label>Sleeves</label><input type="text" name="sleeves" id="coSleeves" data-measure="sleeves" placeholder="e.g. 20"></div>
+                            <div class="aoud-form-group"><label>Hip</label><input type="text" name="hip" id="coHip" data-measure="hip" placeholder="e.g. 23"></div>
+                            <div class="aoud-form-group"><label>Daman</label><input type="text" name="daman" id="coDaman" data-measure="daman" placeholder="e.g. 25"></div>
+                            <div class="aoud-form-group"><label>Shirt Length</label><input type="text" name="shirt_length" id="coShirtLength" data-measure="shirt_length" placeholder="e.g. 46"></div>
                         </div>
 
                         <h4 class="mkb-measure-subhead">2. Trouser / Bottom Measurements (Inches)</h4>
                         <div class="mkb-measure-inputs-grid">
-                            <div class="aoud-form-group"><label>Belt (Lastic)</label><input type="text" name="belt_lastic" id="coBelt" placeholder="e.g. 24"></div>
-                            <div class="aoud-form-group"><label>Fly</label><input type="text" name="fly" id="coFly" placeholder="e.g. 14"></div>
-                            <div class="aoud-form-group"><label>Thigh</label><input type="text" name="thigh" id="coThigh" placeholder="e.g. 12"></div>
-                            <div class="aoud-form-group"><label>Bottom</label><input type="text" name="bottom" id="coBottom" placeholder="e.g. 6.5"></div>
-                            <div class="aoud-form-group"><label>Length</label><input type="text" name="trouser_length" id="coTrLength" placeholder="e.g. 39"></div>
+                            <div class="aoud-form-group"><label>Belt (Lastic)</label><input type="text" name="belt_lastic" id="coBelt" data-measure="belt_lastic" placeholder="e.g. 24"></div>
+                            <div class="aoud-form-group"><label>Fly</label><input type="text" name="fly" id="coFly" data-measure="fly" placeholder="e.g. 14"></div>
+                            <div class="aoud-form-group"><label>Thigh</label><input type="text" name="thigh" id="coThigh" data-measure="thigh" placeholder="e.g. 12"></div>
+                            <div class="aoud-form-group"><label>Bottom</label><input type="text" name="bottom" id="coBottom" data-measure="bottom" placeholder="e.g. 6.5"></div>
+                            <div class="aoud-form-group"><label>Length</label><input type="text" name="trouser_length" id="coTrLength" data-measure="trouser_length" placeholder="e.g. 39"></div>
                             <div class="aoud-form-group"><label>Lastic Style</label><select name="lastic_style" id="coLasticStyle"><option value="Half">Half</option><option value="Full">Full</option><option value="Drawstring / Belt">Drawstring / Belt</option></select></div>
                         </div>
 
@@ -234,13 +308,13 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
 
                     <div class="mkb-form-section">
-                        <div class="mkb-step-heading"><span class="mkb-step-num">3</span><div><h3>Your Contact &amp; Delivery Details</h3><p>Our team will review and confirm quote &amp; dispatch timeline via WhatsApp.</p></div></div>
+                        <div class="mkb-step-heading"><span class="mkb-step-num">3</span><div><h3>Your Contact &amp; Delivery Details</h3><p>Our team will review and confirm quote &amp; worldwide dispatch timeline via WhatsApp.</p></div></div>
                         <div class="aoud-form-row">
                             <div class="aoud-form-group"><label>Full Name *</label><input type="text" name="customer_name" required placeholder="Your full name"></div>
-                            <div class="aoud-form-group"><label>WhatsApp / Phone Number *</label><input type="tel" name="customer_phone" required placeholder="e.g. 0333-1234567"></div>
+                            <div class="aoud-form-group"><label>WhatsApp / Phone Number *</label><input type="tel" name="customer_phone" required placeholder="e.g. +92 325 4724620"></div>
                         </div>
                         <div class="aoud-form-row">
-                            <div class="aoud-form-group"><label>City *</label><input type="text" name="customer_city" required placeholder="Lahore, Karachi, Islamabad..."></div>
+                            <div class="aoud-form-group"><label>City &amp; Country *</label><input type="text" name="customer_city" required placeholder="Lahore, London, Dubai, New York..."></div>
                             <div class="aoud-form-group"><label>Email (Optional)</label><input type="email" name="customer_email" placeholder="you@example.com"></div>
                         </div>
                         <div class="aoud-form-group"><label>Delivery Address</label><input type="text" name="customer_address" placeholder="House #, Street, Area"></div>
@@ -249,6 +323,19 @@ require_once __DIR__ . '/includes/header.php';
                 </form>
 
                 <aside class="mkb-custom-sidebar">
+                    <div class="mkb-co-summary-card">
+                        <div class="mkb-co-summary-head">
+                            <h4>Your Bespoke Preview</h4>
+                            <span class="mkb-co-live-badge" id="sumSizeVal">Custom</span>
+                        </div>
+                        <div class="mkb-co-summary-preview" id="coSummaryPreview"></div>
+                        <div class="mkb-co-summary-rows">
+                            <div class="mkb-co-summary-row"><span>Category</span><strong id="sumCatVal">Formals (Made to Order)</strong></div>
+                            <div class="mkb-co-summary-row"><span>Fabric</span><strong id="sumFabricVal">Atelier Selection</strong></div>
+                            <div class="mkb-co-summary-row"><span>Shade</span><strong id="sumColorVal">Custom / As Pictured</strong></div>
+                            <div class="mkb-co-summary-row"><span>Inches</span><strong id="sumQuickMeasures">Tap S–XXL or enter inches</strong></div>
+                        </div>
+                    </div>
                     <div class="mkb-sidebar-card"><?php echo renderWhatsAppCards(); ?></div>
                 </aside>
             </div>

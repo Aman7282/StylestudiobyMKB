@@ -135,7 +135,7 @@ function renderProductsAdmin(store, editProd, showForm) {
   <div class="admin-card-header"><h2>${editProd ? 'Edit Product &amp; FAQs' : 'Add New Product'}</h2><a href="/admin/products" class="admin-btn admin-btn-outline admin-btn-sm">&larr; Back to List</a></div>
   <form method="POST" action="/admin/products/save" enctype="multipart/form-data">
     <input type="hidden" name="id" value="${editProd ? editProd.id : 0}">
-    <input type="hidden" name="existing_main_image" value="${esc(editProd ? editProd.main_image : 'uploads/products/mkb-magenta-gharara.jpg')}">
+    <input type="hidden" name="existing_main_image" value="${esc(editProd ? editProd.main_image : 'uploads/products/mkb-formal-lilac-1.jpg')}">
     <div class="admin-form-grid-2">
       <div>
         <div class="admin-form-group"><label>Product Title *</label><input type="text" name="title" required value="${esc(editProd ? editProd.title : '')}" placeholder="e.g. Royal Rose Tissue Formal"></div>

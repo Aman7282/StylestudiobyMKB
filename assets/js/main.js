@@ -229,9 +229,135 @@ document.addEventListener('DOMContentLoaded', () => {
             set('coBaseSize', btn.dataset.size); set('coShoulder', d.shoulder); set('coArmHole', d.armHole); set('coChest', d.chest);
             set('coWaist', d.waist); set('coSleeves', d.sleeves); set('coHip', d.hip); set('coDaman', d.daman);
             set('coBelt', d.belt); set('coFly', d.fly); set('coThigh', d.thigh); set('coBottom', d.bottom); set('coTrLength', d.trLength); set('coLasticStyle', d.lastic);
+            if (!document.getElementById('coShirtLength')?.value) set('coShirtLength', '46');
+            window.dispatchEvent(new CustomEvent('mkb:customOrderUpdated'));
             showToast(`Pre-filled ${btn.dataset.size} measurements from Official Size Chart!`);
         });
     });
+
+    // Interactive Visual Custom Order Studio (Diagram highlights, Upload preview & Live Sidebar Summary)
+    (function initCustomOrderStudio() {
+        const form = document.getElementById('mkbCustomOrderForm');
+        if (!form) return;
+
+        const tips = {
+            shoulder: 'Shoulder: Measure straight across the back from shoulder bone to shoulder bone.',
+            arm_hole: 'Arm Hole: Measure curved loop around the armhole seam.',
+            chest: 'Chest: Measure flat across front from armpit to armpit seam.',
+            waist: 'Waist: Measure across the narrowest point of the kameez waist.',
+            sleeves: 'Sleeves: Measure from shoulder tip down to wrist edge.',
+            hip: 'Hip: Measure flat across the widest hip line above side slits.',
+            daman: 'Daman: Measure straight across the bottom hem width.',
+            shirt_length: 'Shirt Length: Measure from highest shoulder point straight down to hem.',
+            belt_lastic: 'Belt (Lastic): Half-elastic trouser waist width (in inches).',
+            fly: 'Fly: Measure from top waistband down to crotch curve.',
+            thigh: 'Thigh: Measure flat across trouser thigh width.',
+            bottom: 'Bottom: Trouser ankle/mohri flat width.',
+            trouser_length: 'Trouser Length: Outer seam from top waistband to bottom hem.'
+        };
+
+        const tipBox = document.getElementById('coActiveTip');
+        const catSel = document.getElementById('coCategorySelect');
+        const prodSel = document.getElementById('coProductSelect');
+        const fabIn = document.getElementById('coFabricInput');
+        const colIn = document.getElementById('coColorInput');
+        const fileIn = document.getElementById('coFileInput');
+        const sumImgBox = document.getElementById('coSummaryPreview');
+        const upThumb = document.getElementById('coUploadThumb');
+        let uploadedPreviewUrl = '';
+
+        function updateVisualStudio() {
+            const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val || '—'; };
+            setText('sumCatVal', catSel?.value || 'Formals (Made to Order)');
+            setText('sumSizeVal', document.getElementById('coBaseSize')?.value || 'Custom');
+            setText('sumFabricVal', fabIn?.value?.trim() || 'Atelier Selection');
+            setText('sumColorVal', colIn?.value?.trim() || 'Custom / As Pictured');
+
+            const sh = document.getElementById('coChest')?.value?.trim();
+            const wa = document.getElementById('coWaist')?.value?.trim();
+            const sl = document.getElementById('coSleeves')?.value?.trim();
+            const ln = document.getElementById('coShirtLength')?.value?.trim();
+            setText('sumQuickMeasures', (sh || wa || ln) ? `Chest ${sh || '—'}" • Waist ${wa || '—'}" • Sleeves ${sl || '—'}" • Len ${ln || '—'}"` : 'Tap S–XXL or enter inches');
+
+            // Update SVG measurement value labels
+            const svgMap = {
+                coShoulder: ['svgValShoulder', 'Shoulder'],
+                coChest: ['svgValChest', 'Chest'],
+                coWaist: ['svgValWaist', 'Waist'],
+                coHip: ['svgValHip', 'Hip'],
+                coDaman: ['svgValDaman', 'Daman'],
+                coSleeves: ['svgValSleeves', 'Sleeves'],
+                coBelt: ['svgValBelt', 'Belt'],
+                coTrLength: ['svgValTrLen', 'Len']
+            };
+            Object.entries(svgMap).forEach(([inputId, [svgId, label]]) => {
+                const v = document.getElementById(inputId)?.value?.trim();
+                const el = document.getElementById(svgId);
+                if (el) el.textContent = v ? `${label}: ${v}"` : label;
+            });
+
+            // Sync preview image (uploaded image > selected catalog product > placeholder)
+            const optImg = prodSel?.selectedOptions?.[0]?.dataset?.image || '';
+            const previewSrc = uploadedPreviewUrl || optImg;
+            if (sumImgBox) {
+                sumImgBox.innerHTML = previewSrc
+                    ? `<img src="${previewSrc}" alt="Selected Custom Design Preview">`
+                    : `<div><i class="las la-cut" style="font-size:34px;display:block;margin-bottom:6px;"></i><small style="font-size:12px;">Upload inspiration photo or choose a catalog design</small></div>`;
+            }
+            if (upThumb) {
+                upThumb.innerHTML = previewSrc ? `<img src="${previewSrc}" alt="Preview">` : `<i class="las la-image"></i>`;
+            }
+        }
+
+        form.querySelectorAll('[data-measure]').forEach(inp => {
+            const key = inp.dataset.measure;
+            const activate = () => {
+                form.querySelectorAll('.aoud-form-group').forEach(g => g.classList.remove('is-focused-measure'));
+                inp.closest('.aoud-form-group')?.classList.add('is-focused-measure');
+                document.querySelectorAll('.mkb-svg-guide, .mkb-svg-label').forEach(s => s.classList.toggle('active', s.dataset.part === key));
+                if (tipBox && tips[key]) tipBox.textContent = tips[key];
+            };
+            inp.addEventListener('focus', activate);
+            inp.addEventListener('mouseenter', activate);
+            inp.addEventListener('input', updateVisualStudio);
+        });
+
+        document.querySelectorAll('.js-chip-fill').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const target = document.getElementById(chip.dataset.target);
+                if (target) {
+                    target.value = chip.dataset.val;
+                    updateVisualStudio();
+                }
+            });
+        });
+
+        if (prodSel) {
+            prodSel.addEventListener('change', () => {
+                const opt = prodSel.selectedOptions[0];
+                if (opt && opt.value) {
+                    if (fabIn && opt.dataset.fabric) fabIn.value = opt.dataset.fabric;
+                    if (colIn && opt.dataset.color) colIn.value = opt.dataset.color;
+                }
+                updateVisualStudio();
+            });
+        }
+        [catSel, fabIn, colIn].forEach(el => el && el.addEventListener('input', updateVisualStudio));
+        if (catSel) catSel.addEventListener('change', updateVisualStudio);
+
+        if (fileIn) {
+            fileIn.addEventListener('change', () => {
+                const f = fileIn.files?.[0];
+                if (f) {
+                    uploadedPreviewUrl = URL.createObjectURL(f);
+                    updateVisualStudio();
+                }
+            });
+        }
+
+        window.addEventListener('mkb:customOrderUpdated', updateVisualStudio);
+        updateVisualStudio();
+    })();
 
     function openSearchModal() { if (!searchModal) return; searchModal.classList.add('open'); if (liveSearchInput) { liveSearchInput.focus(); performLiveSearch(liveSearchInput.value); } }
     if (openSearchBtn) openSearchBtn.addEventListener('click', openSearchModal);

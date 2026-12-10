@@ -790,6 +790,37 @@ a {
     }
 }
 
+@media (max-width: 640px) {
+    .admin-topbar {
+        padding: 12px 14px;
+    }
+    .admin-topbar-title {
+        font-size: 16px;
+    }
+    .admin-content {
+        padding: 14px;
+    }
+    .admin-card {
+        padding: 16px 14px;
+    }
+    .admin-stats-grid,
+    .admin-form-row-2,
+    .admin-form-row-3 {
+        grid-template-columns: 1fr;
+    }
+    .admin-search-inline,
+    .header-actions-inline {
+        width: 100%;
+    }
+    .admin-search-inline input {
+        width: 100%;
+    }
+    .admin-login-card,
+    .admin-login-box {
+        padding: 26px 20px;
+    }
+}
+
 @media print {
     .admin-sidebar, .admin-topbar, .no-print {
         display: none !important;

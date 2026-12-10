@@ -15,7 +15,7 @@ $pendingCustomCount = (int)$pdo->query("SELECT COUNT(*) FROM custom_orders WHERE
     <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
     <link rel="icon" href="<?php echo assetUrl('assets/images/logo-original.jpg'); ?>" type="image/jpeg">
-    <link rel="stylesheet" href="<?php echo assetUrl('assets/css/admin.css'); ?>?v=2.2">
+    <link rel="stylesheet" href="<?php echo assetUrl('assets/css/admin.css'); ?>?v=5.5">
 </head>
 <body class="admin-body">
 <div class="admin-layout">

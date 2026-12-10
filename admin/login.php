@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Admin Login — StyleStudioByMKB</title>
     <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="icon" href="<?php echo assetUrl('assets/images/logo-original.jpg'); ?>" type="image/jpeg">
-    <link rel="stylesheet" href="<?php echo assetUrl('assets/css/admin.css'); ?>?v=2.2">
+    <link rel="stylesheet" href="<?php echo assetUrl('assets/css/admin.css'); ?>?v=5.5">
 </head>
 <body class="admin-login-body">
     <div class="admin-login-card">

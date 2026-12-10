@@ -5697,3 +5697,300 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* ==========================================================================
+   v5.5 — Universal Cross-Device Responsiveness (Laptop, Tablet, Mobile & Tiny Screens)
+   ========================================================================== */
+
+/* Prevent flex/grid children from forcing horizontal scroll anywhere */
+.aoud-container,
+.aoud-single-product-grid > *,
+.mkb-custom-order-layout > *,
+.mkb-reviews-layout > *,
+.aoud-cart-page-grid > *,
+.aoud-checkout-grid > *,
+.mkb-story-wa-layout > *,
+.aoud-story-grid > * {
+    min-width: 0;
+}
+
+/* Tablet Landscape & Small Desktop (769px – 1180px) */
+@media (max-width: 1180px) {
+    .aoud-container {
+        padding: 0 20px;
+    }
+
+    .mkb-hero-stage {
+        min-height: 460px;
+    }
+
+    .aoud-shop-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+    }
+
+    .mkb-8cat-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+}
+
+/* Tablet Portrait (769px – 992px) */
+@media (max-width: 992px) {
+    .mkb-hero-stage {
+        min-height: 420px;
+    }
+
+    /* Keep hero quick services crisp 3-col on tablet portrait while collapsing footer services */
+    .mkb-after-hero-services .mkb-hero-services-bar {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+    }
+
+    .mkb-after-hero-services .mkb-footer-service-card {
+        padding: 13px 14px;
+        gap: 10px;
+    }
+
+    .aoud-single-product-grid,
+    .aoud-cart-page-grid,
+    .aoud-checkout-grid,
+    .aoud-qv-grid,
+    .aoud-info-cards-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .aoud-main-image-box {
+        max-width: 500px;
+    }
+
+    .mkb-8cat-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .mkb-story-wa-layout {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+}
+
+/* Mobile & Landscape Phone (<= 768px) */
+@media (max-width: 768px) {
+    body {
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .mkb-after-hero-services {
+        padding: 14px 0;
+    }
+
+    .mkb-after-hero-services .mkb-hero-services-bar {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .mkb-footer-services-bar {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-bottom: 26px;
+    }
+
+    .mkb-footer-service-card {
+        padding: 14px 16px;
+    }
+
+    .mkb-fs-icon {
+        width: 40px;
+        height: 40px;
+        font-size: 20px;
+    }
+
+    .aoud-shop-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+    }
+
+    .aoud-product-title {
+        font-size: 13.5px;
+    }
+
+    .aoud-product-price {
+        font-size: 13.5px;
+    }
+
+    .aoud-add-bag-btn {
+        width: 34px;
+        height: 34px;
+        bottom: 8px;
+        right: 8px;
+    }
+
+    .aoud-badge {
+        top: 8px;
+        left: 8px;
+        font-size: 10px;
+        padding: 3px 8px;
+    }
+
+    .mkb-video-pill {
+        left: 8px;
+        bottom: 8px;
+        font-size: 10px;
+        padding: 3px 8px;
+    }
+
+    /* Prevent iOS Safari zoom on input focus */
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="date"],
+    input[type="url"],
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    /* Modals & Cart Drawer fit any mobile screen */
+    .aoud-cart-drawer {
+        width: min(390px, 100vw);
+    }
+
+    .aoud-qv-overlay,
+    .mkb-sizechart-overlay,
+    .aoud-search-modal {
+        padding: 10px;
+    }
+
+    .aoud-qv-modal,
+    .mkb-sizechart-modal {
+        width: 100%;
+        max-height: 92dvh;
+        overflow-y: auto;
+        border-radius: 16px;
+    }
+
+    .aoud-qv-body {
+        padding: 18px 16px;
+    }
+
+    .mkb-wa-floating-wrap {
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+        right: 14px;
+    }
+
+    .mkb-wa-popover {
+        width: min(340px, calc(100vw - 24px));
+    }
+
+    .aoud-mobile-bottom-bar {
+        height: calc(60px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .mkb-eeat-card {
+        padding: 18px 16px;
+    }
+
+    .aoud-story-banner-section,
+    .aoud-signature-trio-section {
+        padding: 34px 0;
+    }
+}
+
+/* Small Phones (320px – 460px) */
+@media (max-width: 460px) {
+    .aoud-container {
+        padding: 0 12px;
+    }
+
+    .mkb-header-top-row {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .aoud-mobile-toggle {
+        width: 36px;
+        height: 36px;
+        font-size: 20px;
+    }
+
+    .mkb-site-logo {
+        height: 25px;
+    }
+
+    .aoud-action-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 19px;
+    }
+
+    .aoud-shop-grid {
+        gap: 11px;
+    }
+
+    .mkb-8cat-grid {
+        gap: 10px;
+    }
+
+    .mkb-cat-tile-overlay {
+        padding: 12px;
+    }
+
+    .mkb-cat-tile-overlay h3 {
+        font-size: 13.5px;
+    }
+
+    .mkb-cat-tile-overlay span {
+        font-size: 11px;
+    }
+
+    .aoud-features-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .aoud-feature-card {
+        padding: 16px 12px;
+    }
+
+    .aoud-search-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .mkb-custom-form-card {
+        padding: 16px 14px;
+        border-radius: 16px;
+    }
+
+    .mkb-co-diagram-card {
+        padding: 12px;
+    }
+
+    .mkb-measure-inputs-grid {
+        gap: 10px;
+    }
+
+    .aoud-thumb-btn {
+        width: 62px !important;
+        height: 82px !important;
+    }
+
+    .aoud-spec-row,
+    .mkb-co-summary-row {
+        flex-wrap: wrap;
+        gap: 4px 10px;
+    }
+
+    .spec-val,
+    .mkb-co-summary-row strong {
+        text-align: left;
+    }
+
+    .confirm-meta-grid {
+        grid-template-columns: 1fr;
+    }
+}

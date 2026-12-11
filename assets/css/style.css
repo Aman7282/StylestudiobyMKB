@@ -5711,8 +5711,47 @@ body {
 .aoud-cart-page-grid > *,
 .aoud-checkout-grid > *,
 .mkb-story-wa-layout > *,
-.aoud-story-grid > * {
+.aoud-story-grid > *,
+.aoud-shop-grid > *,
+.mkb-8cat-grid > *,
+.aoud-trio-grid > *,
+.aoud-features-grid > *,
+.aoud-footer-grid > *,
+.mkb-eeat-grid > * {
     min-width: 0;
+}
+
+/* Lock ALL product cards & grids with minmax(0, 1fr) so every card is identical width */
+.aoud-shop-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.aoud-product-card {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.aoud-product-info {
+    width: 100%;
+    min-width: 0;
+}
+
+.mkb-card-cat {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aoud-product-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.35;
 }
 
 /* Tablet Landscape & Small Desktop (769px – 1180px) */
@@ -5726,12 +5765,12 @@ body {
     }
 
     .aoud-shop-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 20px;
     }
 
     .mkb-8cat-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
     }
 }
@@ -5744,7 +5783,7 @@ body {
 
     /* Keep hero quick services crisp 3-col on tablet portrait while collapsing footer services */
     .mkb-after-hero-services .mkb-hero-services-bar {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
     }
 
@@ -5758,7 +5797,7 @@ body {
     .aoud-checkout-grid,
     .aoud-qv-grid,
     .aoud-info-cards-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 28px;
     }
 
@@ -5767,11 +5806,16 @@ body {
     }
 
     .mkb-8cat-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aoud-shop-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
     }
 
     .mkb-story-wa-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 24px;
     }
 }
@@ -5808,7 +5852,7 @@ body {
     }
 
     .aoud-shop-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
     }
 

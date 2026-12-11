@@ -111,7 +111,7 @@ $globalGraph = [
     <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
     <link rel="icon" href="<?php echo assetUrl('assets/images/logo-original.jpg'); ?>" type="image/jpeg">
-    <link rel="stylesheet" href="<?php echo assetUrl('assets/css/style.css'); ?>?v=5.5">
+    <link rel="stylesheet" href="<?php echo assetUrl('assets/css/style.css'); ?>?v=5.6">
     <script type="application/ld+json"><?php echo json_encode($globalGraph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>
     <?php if (!empty($pageSchemas) && is_array($pageSchemas)): foreach ($pageSchemas as $schemaObj): ?>
     <script type="application/ld+json"><?php echo json_encode($schemaObj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>

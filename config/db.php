@@ -250,6 +250,20 @@ function seedInitialData(PDO $pdo): void {
         }
     }
 
+    // Ensure dynamic Shop By Category settings exist even on upgraded databases
+    $catSectionDefaults = [
+        'cat_section_eyebrow' => 'CURATED ATELIER EDITS',
+        'cat_section_title' => 'Shop By Category',
+        'cat_section_subtitle' => 'From Ready-to-Ship Pret & Festive Wear to Made-to-Order Formals, Casuals, Kaftans & Bridal Couture.',
+        'cat_section_layout' => 'mosaic',
+        'cat_hide_empty' => '0',
+        'cat_featured_only' => '0'
+    ];
+    $catOptStmt = $pdo->prepare("INSERT IGNORE INTO settings (setting_key, setting_value) VALUES (?, ?)");
+    foreach ($catSectionDefaults as $k => $v) {
+        $catOptStmt->execute([$k, $v]);
+    }
+
     if ((int)$pdo->query("SELECT COUNT(*) FROM categories")->fetchColumn() === 0) {
         $cats = [
             ['New Arrivals', 'new-arrivals', 'Fresh Atelier Drops You\'ll Love', 'Shop New Arrivals', 'uploads/products/mkb-festive-midnight-slit-1.jpg', 1, 0, 1],

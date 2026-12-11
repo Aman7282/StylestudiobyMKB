@@ -31,6 +31,8 @@
 </div>
 <script>
 window.MKB_MEDIA_LIBRARY = <?php echo json_encode(getWebsiteMediaLibrary(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>;
+window.MKB_CSRF_TOKEN = <?php echo json_encode(csrfToken()); ?>;
+window.MKB_MEDIA_DELETE_URL = <?php echo json_encode(assetUrl('admin/media-delete.php')); ?>;
 (function() {
     const modal = document.getElementById('mkbMediaLibraryModal');
     if (!modal || !Array.isArray(window.MKB_MEDIA_LIBRARY)) return;
@@ -41,6 +43,8 @@ window.MKB_MEDIA_LIBRARY = <?php echo json_encode(getWebsiteMediaLibrary(), JSON
     const noteEl = document.getElementById('mkbMediaCountNote');
     let activeFolder = 'all', activeMode = 'single', currentTrigger = null;
     let selectedPaths = new Set();
+
+    const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     function renderGrid() {
         const q = (searchIn.value || '').trim().toLowerCase();
@@ -55,11 +59,23 @@ window.MKB_MEDIA_LIBRARY = <?php echo json_encode(getWebsiteMediaLibrary(), JSON
         }
         grid.innerHTML = '';
         items.forEach(it => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'mkb-media-item' + (selectedPaths.has(it.path) ? ' selected' : '');
-            btn.innerHTML = `<div class="mkb-media-thumb"><img src="${it.url}" alt="" loading="lazy"></div><span class="mkb-media-folder-tag">${it.label}</span><span class="mkb-media-check"><i class="las la-check"></i></span><div class="mkb-media-meta" title="${it.path}">${it.name}</div>`;
-            btn.addEventListener('click', () => {
+            const card = document.createElement('div');
+            card.className = 'mkb-media-item' + (selectedPaths.has(it.path) ? ' selected' : '');
+            card.setAttribute('role', 'button');
+            card.tabIndex = 0;
+            card.innerHTML = `
+                <div class="mkb-media-thumb">
+                    <img src="${escHtml(it.url)}" alt="${escHtml(it.name)}" loading="lazy">
+                    <span class="mkb-media-folder-tag">${escHtml(it.label)}</span>
+                    <span class="mkb-media-check"><i class="las la-check"></i></span>
+                </div>
+                <div class="mkb-media-meta-row">
+                    <div class="mkb-media-meta" title="${escHtml(it.path)}">${escHtml(it.name)}</div>
+                    <button type="button" class="mkb-media-del-btn" title="Delete photo from website"><i class="las la-trash"></i></button>
+                </div>`;
+
+            card.addEventListener('click', e => {
+                if (e.target.closest('.mkb-media-del-btn')) return;
                 if (activeMode === 'single') {
                     selectedPaths = new Set([it.path]);
                 } else {
@@ -69,7 +85,41 @@ window.MKB_MEDIA_LIBRARY = <?php echo json_encode(getWebsiteMediaLibrary(), JSON
                 renderGrid();
                 updateConfirmLabel();
             });
-            grid.appendChild(btn);
+            card.addEventListener('dblclick', e => {
+                if (e.target.closest('.mkb-media-del-btn')) return;
+                if (activeMode === 'single') {
+                    selectedPaths = new Set([it.path]);
+                    applySelection();
+                }
+            });
+
+            const delBtn = card.querySelector('.mkb-media-del-btn');
+            delBtn.addEventListener('click', async e => {
+                e.stopPropagation();
+                if (!confirm(`Permanently delete "${it.name}" from Website Media Library?`)) return;
+                delBtn.disabled = true;
+                try {
+                    const fd = new FormData();
+                    fd.append('_csrf', window.MKB_CSRF_TOKEN);
+                    fd.append('path', it.path);
+                    const res = await fetch(window.MKB_MEDIA_DELETE_URL, { method: 'POST', body: fd });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        alert(data.message || 'Could not delete photo.');
+                        delBtn.disabled = false;
+                        return;
+                    }
+                    window.MKB_MEDIA_LIBRARY = window.MKB_MEDIA_LIBRARY.filter(x => x.path !== it.path);
+                    selectedPaths.delete(it.path);
+                    noteEl.textContent = `Deleted "${it.name}" from website library.`;
+                    renderGrid();
+                    updateConfirmLabel();
+                } catch (err) {
+                    alert('Error deleting photo.');
+                    delBtn.disabled = false;
+                }
+            });
+            grid.appendChild(card);
         });
     }
 

@@ -19,7 +19,7 @@ function renderAdminLayout({ title, active, store, flash, errorFlash, csrfToken,
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
   <link rel="icon" href="/assets/images/logo-original.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/assets/css/admin.css?v=5.8">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=5.9">
 </head>
 <body class="admin-body">
 <div class="admin-layout">
@@ -89,6 +89,8 @@ function renderAdminLayout({ title, active, store, flash, errorFlash, csrfToken,
 </div>
 <script>
 window.MKB_MEDIA_LIBRARY = ${mediaJson};
+window.MKB_CSRF_TOKEN = ${JSON.stringify(csrfToken || '')};
+window.MKB_MEDIA_DELETE_URL = '/admin/api/media/delete';
 (function(){
   const modal=document.getElementById('mkbMediaLibraryModal');
   if(!modal||!Array.isArray(window.MKB_MEDIA_LIBRARY))return;
@@ -101,10 +103,35 @@ window.MKB_MEDIA_LIBRARY = ${mediaJson};
     if(!items.length){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:35px;color:#64748b;">No matching photos found in Website Media Library.</div>';return;}
     grid.innerHTML='';
     items.forEach(it=>{
-      const btn=document.createElement('button');btn.type='button';btn.className='mkb-media-item'+(selectedPaths.has(it.path)?' selected':'');
-      btn.innerHTML='<div class="mkb-media-thumb"><img src="'+escHtml(it.url)+'" alt="" loading="lazy"></div><span class="mkb-media-folder-tag">'+escHtml(it.label)+'</span><span class="mkb-media-check"><i class="las la-check"></i></span><div class="mkb-media-meta" title="'+escHtml(it.path)+'">'+escHtml(it.name)+'</div>';
-      btn.addEventListener('click',()=>{if(activeMode==='single'){selectedPaths=new Set([it.path]);}else{selectedPaths.has(it.path)?selectedPaths.delete(it.path):selectedPaths.add(it.path);}renderGrid();updateConfirmLabel();});
-      grid.appendChild(btn);
+      const card=document.createElement('div');
+      card.className='mkb-media-item'+(selectedPaths.has(it.path)?' selected':'');
+      card.setAttribute('role','button');card.tabIndex=0;
+      card.innerHTML='<div class="mkb-media-thumb"><img src="'+escHtml(it.url)+'" alt="'+escHtml(it.name)+'" loading="lazy"><span class="mkb-media-folder-tag">'+escHtml(it.label)+'</span><span class="mkb-media-check"><i class="las la-check"></i></span></div><div class="mkb-media-meta-row"><div class="mkb-media-meta" title="'+escHtml(it.path)+'">'+escHtml(it.name)+'</div><button type="button" class="mkb-media-del-btn" title="Delete photo from website"><i class="las la-trash"></i></button></div>';
+      card.addEventListener('click',e=>{
+        if(e.target.closest('.mkb-media-del-btn'))return;
+        if(activeMode==='single'){selectedPaths=new Set([it.path]);}else{selectedPaths.has(it.path)?selectedPaths.delete(it.path):selectedPaths.add(it.path);}
+        renderGrid();updateConfirmLabel();
+      });
+      card.addEventListener('dblclick',e=>{
+        if(e.target.closest('.mkb-media-del-btn'))return;
+        if(activeMode==='single'){selectedPaths=new Set([it.path]);applySelection();}
+      });
+      const delBtn=card.querySelector('.mkb-media-del-btn');
+      delBtn.addEventListener('click',async e=>{
+        e.stopPropagation();
+        if(!confirm('Permanently delete "'+it.name+'" from Website Media Library?'))return;
+        delBtn.disabled=true;
+        try{
+          const res=await fetch(window.MKB_MEDIA_DELETE_URL,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':window.MKB_CSRF_TOKEN},body:JSON.stringify({path:it.path,_csrf:window.MKB_CSRF_TOKEN})});
+          const data=await res.json();
+          if(!res.ok||!data.success){alert(data.message||'Could not delete photo.');delBtn.disabled=false;return;}
+          window.MKB_MEDIA_LIBRARY=window.MKB_MEDIA_LIBRARY.filter(x=>x.path!==it.path);
+          selectedPaths.delete(it.path);
+          noteEl.textContent='Deleted "'+it.name+'" from website library.';
+          renderGrid();updateConfirmLabel();
+        }catch(err){alert('Error deleting photo.');delBtn.disabled=false;}
+      });
+      grid.appendChild(card);
     });
   }
   function updateConfirmLabel(){const n=selectedPaths.size;confirmBtn.textContent=activeMode==='multi'?('Add Selected Photos ('+n+')'):(n?'Use Selected Photo':'Select a Photo');noteEl.textContent=activeMode==='multi'?'Multi-select: click one or more photos to add to the product gallery.':'Single-select: click a photo from the website library.';}
@@ -152,7 +179,7 @@ function renderAdminLogin(error = '', csrfToken = '') {
   <title>Admin Login — StyleStudioByMKB</title>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" href="/assets/images/logo-original.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/assets/css/admin.css?v=5.8">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=5.9">
 </head>
 <body class="admin-login-body">
   <div class="admin-login-card">

@@ -1667,6 +1667,27 @@ app.post('/admin/settings/change-password', requireAdmin, (req, res) => {
   res.redirect('/admin/settings?msg=' + encodeURIComponent('Admin password updated securely.'));
 });
 
+app.post('/admin/api/media/delete', requireAdmin, (req, res) => {
+  if (!verifyAdminCsrf(req)) {
+    return res.status(403).json({ success: false, message: 'Security token expired. Please refresh and try again.' });
+  }
+  const safePath = sanitizeLocalAssetPath(req.body && req.body.path);
+  if (!safePath || !safePath.startsWith('uploads/')) {
+    return res.status(400).json({ success: false, message: 'Invalid media library photo path.' });
+  }
+  const uploadsRoot = path.resolve(__dirname, 'uploads');
+  const fullPath = path.resolve(__dirname, safePath);
+  if (!fullPath.startsWith(uploadsRoot + path.sep) || !fs.existsSync(fullPath)) {
+    return res.status(404).json({ success: false, message: 'Photo file not found.' });
+  }
+  try {
+    fs.unlinkSync(fullPath);
+    return res.json({ success: true, deleted: safePath, message: 'Photo deleted from website library.' });
+  } catch (e) {
+    return res.status(500).json({ success: false, message: 'Unable to delete photo file.' });
+  }
+});
+
 app.use((err, _req, res, next) => {
   if (err instanceof multer.MulterError) {
     return res.status(400).send('Upload error: ' + err.message);

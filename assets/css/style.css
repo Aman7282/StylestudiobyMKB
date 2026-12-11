@@ -5934,6 +5934,14 @@ body {
         padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
+    .aoud-toast {
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+        left: 14px;
+        right: 76px;
+        transform: none;
+        text-align: center;
+    }
+
     .mkb-eeat-card {
         padding: 18px 16px;
     }

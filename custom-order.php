@@ -258,7 +258,7 @@ require_once __DIR__ . '/includes/header.php';
                                         <line x1="68" y1="196" x2="152" y2="196" class="mkb-svg-guide" data-part="daman"/>
                                         <text x="110" y="214" text-anchor="middle" class="mkb-svg-label" data-part="daman" id="svgValDaman">Daman</text>
                                         <line x1="154" y1="26" x2="194" y2="82" class="mkb-svg-guide" data-part="sleeves"/>
-                                        <text x="176" y="34" text-anchor="middle" class="mkb-svg-label" data-part="sleeves" id="svgValSleeves">Sleeves</text>
+                                        <text x="216" y="36" text-anchor="end" class="mkb-svg-label" data-part="sleeves" id="svgValSleeves">Sleeves</text>
                                         <path d="M68,26 Q56,48 68,66" fill="none" class="mkb-svg-guide" data-part="arm_hole"/>
                                         <line x1="56" y1="22" x2="56" y2="202" class="mkb-svg-guide" data-part="shirt_length"/>
                                     </svg>

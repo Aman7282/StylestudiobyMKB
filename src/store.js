@@ -4,7 +4,7 @@ const crypto = require('crypto');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'store.json');
-const CATALOG_VERSION = 6;
+const CATALOG_VERSION = 7;
 
 function hashPassword(pwd) {
   return crypto.createHash('sha256').update('mkb_salt_2026:' + String(pwd)).digest('hex');
@@ -78,7 +78,7 @@ function createInitialData() {
       { id: 3, name: 'Formals (Made to Order)', slug: 'formals-made-to-order', subtitle: 'Hand-Embellished Luxury Formals Crafted to Order', button_text: 'Order Formals', image: 'uploads/products/mkb-formal-lilac-1.jpg', is_featured: true, is_made_to_order: true, show_on_home: true, sort_order: 4 },
       { id: 4, name: 'Casuals', slug: 'casuals', subtitle: 'Refined Everyday Elegance', button_text: 'Shop Casuals', image: 'uploads/products/mkb-casual-slate-silk.jpg', is_featured: false, is_made_to_order: false, show_on_home: true, sort_order: 5 },
       { id: 5, name: 'Kaftans', slug: 'kaftans', subtitle: 'Effortless Draped Couture Kaftans', button_text: 'Explore Kaftans', image: 'uploads/products/mkb-festive-emerald-velvet-1.jpg', is_featured: false, is_made_to_order: false, show_on_home: true, sort_order: 6 },
-      { id: 6, name: 'Sarees', slug: 'sarees', subtitle: 'Signature Hand-Worked Drapes', button_text: 'Explore Sarees', image: 'uploads/products/mkb-formal-emerald-1.jpg', is_featured: false, is_made_to_order: true, show_on_home: true, sort_order: 7 },
+      { id: 6, name: 'Sarees', slug: 'sarees', subtitle: 'Signature Hand-Worked Drapes', button_text: 'Explore Sarees', image: 'uploads/products/mkb-saree-gold-velvet.jpg', is_featured: false, is_made_to_order: true, show_on_home: true, sort_order: 7 },
       { id: 7, name: 'Bridal Couture (Made to Order)', slug: 'bridal-couture-made-to-order', subtitle: 'Heirloom Bespoke Bridal Masterpieces', button_text: 'Explore Bridal', image: 'uploads/products/mkb-formal-crimson-1.jpg', is_featured: false, is_made_to_order: true, show_on_home: true, sort_order: 8 },
       { id: 8, name: 'Replicas', slug: 'replicas', subtitle: 'Master-Crafted Designer Inspired Edits', button_text: 'Shop Replicas', image: 'uploads/products/mkb-formal-ombre-1.jpg', is_featured: false, is_made_to_order: false, show_on_home: true, sort_order: 9 }
     ],
@@ -265,6 +265,24 @@ function createInitialData() {
         main_image: 'uploads/products/mkb-casual-slate-silk.jpg', gallery_images: ['uploads/products/mkb-casual-slate-silk.jpg'], video_url: '',
         faqs: buildFestiveFaqs('Slate Charcoal Raw Silk Cutwork Lace Casual Suit', 'Lustrous Slate Charcoal Pure Silk with Tonal French Cutwork Lace Cuffs & Trouser Hem', 'Slate Charcoal Grey'),
         is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active'
+      },
+      {
+        id: 32, title: 'Antique Gold Jamawar Saree with Pearl-Edged Velvet Blouse', slug: 'antique-gold-jamawar-saree-pearl-velvet-blouse', sku: 'MKB-SR-501', category_id: 6, price: 42000, sale_price: null, stock: 10, sizes: 'Small,Medium,Large,XL,XXL',
+        fabric: 'Hand-Woven Antique Gold Botanical Jamawar Silk Saree with Pearl-Trimmed Pure Velvet Blouse & Matching Potli', color: 'Antique Gold & Jet Black Velvet',
+        short_description: 'Regal antique gold woven jamawar luxury saree paired with a square-neck pearl-beaded black velvet blouse and matching gold potli bag.',
+        description: 'An opulent Made-to-Order statement saree by StyleStudioByMKB pairing a six-yard antique gold self-woven floral jamawar silk drape with a tailored black micro silk velvet square-neck blouse finished in luminous hand-stitched pearl borders and a coordinating jamawar potli. Available in standard S–XXL blouse sizing or bespoke custom measurements with worldwide shipping.',
+        main_image: 'uploads/products/mkb-saree-gold-velvet.jpg', gallery_images: ['uploads/products/mkb-saree-gold-velvet.jpg'], video_url: '',
+        faqs: buildFestiveFaqs('Antique Gold Jamawar Saree with Pearl-Edged Velvet Blouse', 'Hand-Woven Antique Gold Botanical Jamawar Silk Saree with Pearl-Trimmed Pure Velvet Blouse & Matching Potli', 'Antique Gold & Jet Black Velvet', true),
+        is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: true, allow_custom_size: true, rating: 5, status: 'active'
+      },
+      {
+        id: 33, title: 'Mint Pistachio Floral Resham & Sequin Embroidered Saree', slug: 'mint-pistachio-floral-resham-sequin-saree', sku: 'MKB-SR-502', category_id: 6, price: 42000, sale_price: null, stock: 10, sizes: 'Small,Medium,Large,XL,XXL',
+        fabric: 'Pure Mint Pistachio Chiffon-Net with All-Over Tonal Botanical Resham & Light-Catching Sequin Jaal Embroidery', color: 'Mint Pistachio Green',
+        short_description: 'Ethereal mint pistachio hand-embroidered designer saree featuring all-over botanical resham jaal, scalloped pallu borders & tailored full-sleeve blouse.',
+        description: 'Timeless Pakistani luxury saree artistry crafted to order by StyleStudioByMKB in fresh mint pistachio chiffon-net, richly embellished edge-to-edge with intricate tonal botanical resham threadwork and micro-sequin shimmer. Paired with a coordinated hand-embroidered full-sleeve blouse and finished scalloped fall, tailored to S–XXL or your custom inches and shipped worldwide.',
+        main_image: 'uploads/products/mkb-saree-mint-emerald.jpg', gallery_images: ['uploads/products/mkb-saree-mint-emerald.jpg'], video_url: '',
+        faqs: buildFestiveFaqs('Mint Pistachio Floral Resham & Sequin Embroidered Saree', 'Pure Mint Pistachio Chiffon-Net with All-Over Tonal Botanical Resham & Light-Catching Sequin Jaal Embroidery', 'Mint Pistachio Green', true),
+        is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: true, allow_custom_size: true, rating: 5, status: 'active'
       }
     ],
     orders: [

@@ -181,7 +181,9 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="mkb-cat-showcase-media">
                             <img src="<?php echo htmlspecialchars(assetUrl($cat['image'])); ?>" alt="<?php echo htmlspecialchars($cat['name']); ?> — StyleStudioByMKB" loading="lazy">
                             <div class="mkb-cat-showcase-top-badges">
-                                <span class="mkb-cat-count-pill"><?php echo (int)$cat['product_count']; ?> <?php echo (int)$cat['product_count'] === 1 ? 'Piece' : 'Pieces'; ?></span>
+                                <?php if ((int)$cat['product_count'] > 0): ?>
+                                    <span class="mkb-cat-count-pill"><?php echo (int)$cat['product_count']; ?> <?php echo (int)$cat['product_count'] === 1 ? 'Piece' : 'Pieces'; ?></span>
+                                <?php endif; ?>
                                 <?php if ($isFeatured): ?>
                                     <span class="mkb-cat-featured-pill"><i class="las la-star"></i> Signature</span>
                                 <?php elseif ($isMto): ?>

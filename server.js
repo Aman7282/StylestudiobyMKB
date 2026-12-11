@@ -347,7 +347,7 @@ app.get(['/', '/index.php'], (req, res) => {
         <div class="mkb-cat-showcase-media">
           <img src="${esc(asset(cat.image))}" alt="${esc(cat.name)} — StyleStudioByMKB" loading="lazy">
           <div class="mkb-cat-showcase-top-badges">
-            <span class="mkb-cat-count-pill">${cat.product_count} ${cat.product_count === 1 ? 'Piece' : 'Pieces'}</span>
+            ${cat.product_count > 0 ? `<span class="mkb-cat-count-pill">${cat.product_count} ${cat.product_count === 1 ? 'Piece' : 'Pieces'}</span>` : ''}
             ${isFeatured ? '<span class="mkb-cat-featured-pill"><i class="las la-star"></i> Signature</span>' : (isMto ? '<span class="mkb-cat-mto-badge">Made to Order</span>' : '')}
           </div>
         </div>

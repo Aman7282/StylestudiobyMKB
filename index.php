@@ -7,6 +7,17 @@ $latestArrivals = $pdo->query("SELECT p.*, c.name AS category_name FROM products
 $festiveProducts = $pdo->query("SELECT p.*, c.name AS category_name FROM products p INNER JOIN categories c ON p.category_id = c.id WHERE p.status = 'active' AND c.slug = 'festive-wear' ORDER BY p.id ASC LIMIT 4")->fetchAll();
 $spotlight = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.status = 'active' ORDER BY p.id ASC LIMIT 3")->fetchAll();
 $allCategories = getCategories();
+$homeCategories = getHomeCategories();
+$catSectionEyebrow = getSetting('cat_section_eyebrow', 'CURATED BY ATELIER MKB');
+$catSectionTitle = getSetting('cat_section_title', 'Shop By Category');
+$catSectionSubtitle = getSetting('cat_section_subtitle', 'From Ready-to-Ship Pret to Made-to-Order Formals, Kaftans, Sarees, Bridal Couture & Replicas.');
+$catSectionLayout = getSetting('cat_section_layout', 'mosaic');
+if (!in_array($catSectionLayout, ['mosaic', 'grid', 'carousel'], true)) {
+    $catSectionLayout = 'mosaic';
+}
+$hasFeaturedHomeCats = count(array_filter($homeCategories, static fn($c) => !empty($c['is_featured']))) > 0;
+$hasMtoHomeCats = count(array_filter($homeCategories, static fn($c) => !empty($c['is_made_to_order']))) > 0;
+$hasRtsHomeCats = count(array_filter($homeCategories, static fn($c) => empty($c['is_made_to_order']))) > 0;
 
 $heroTitle = getSetting('hero_title', 'Timeless Couture & Bespoke Luxury');
 $heroSubtitle = getSetting('hero_subtitle', 'Explore ready-to-ship pret, made-to-order formals, regal bridal couture, kaftans, sarees, and bespoke custom tailoring.');
@@ -118,29 +129,87 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </section>
 
-<section class="aoud-section mkb-all-categories-section">
+<section class="aoud-section mkb-all-categories-section" id="shopByCategorySection">
     <div class="aoud-container aoud-narrow-container">
-        <div class="aoud-section-header">
-            <span class="aoud-eyebrow-tag">SHOP MKB COLLECTIONS</span>
-            <h2 class="aoud-section-title">Shop By Category</h2>
-            <p class="aoud-section-subtitle">From Ready-to-Ship Pret to Made-to-Order Formals, Kaftans, Sarees, Bridal Couture &amp; Replicas.</p>
+        <div class="mkb-cat-showcase-head">
+            <div class="aoud-section-header mkb-cat-showcase-title-wrap">
+                <?php if ($catSectionEyebrow !== ''): ?>
+                    <span class="aoud-eyebrow-tag"><?php echo htmlspecialchars($catSectionEyebrow); ?></span>
+                <?php endif; ?>
+                <h2 class="aoud-section-title"><?php echo htmlspecialchars($catSectionTitle); ?></h2>
+                <?php if ($catSectionSubtitle !== ''): ?>
+                    <p class="aoud-section-subtitle"><?php echo htmlspecialchars($catSectionSubtitle); ?></p>
+                <?php endif; ?>
+            </div>
+            <?php if (count($homeCategories) > 1): ?>
+            <div class="mkb-cat-filter-pills" role="tablist" aria-label="Filter categories">
+                <button type="button" class="mkb-cat-filter-btn active js-home-cat-filter" data-filter="all">All Collections <span><?php echo count($homeCategories); ?></span></button>
+                <?php if ($hasFeaturedHomeCats): ?>
+                    <button type="button" class="mkb-cat-filter-btn js-home-cat-filter" data-filter="featured"><i class="las la-star"></i> Signature Edits</button>
+                <?php endif; ?>
+                <?php if ($hasRtsHomeCats): ?>
+                    <button type="button" class="mkb-cat-filter-btn js-home-cat-filter" data-filter="rts">Ready to Ship</button>
+                <?php endif; ?>
+                <?php if ($hasMtoHomeCats): ?>
+                    <button type="button" class="mkb-cat-filter-btn js-home-cat-filter" data-filter="mto">Made to Order</button>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
         </div>
-        <div class="mkb-8cat-grid">
-            <?php foreach ($allCategories as $cat): ?>
-                <a href="<?php echo assetUrl('shop.php?category=' . urlencode($cat['slug'])); ?>" class="mkb-cat-tile">
-                    <div class="mkb-cat-tile-img">
-                        <img src="<?php echo htmlspecialchars(assetUrl($cat['image'])); ?>" alt="<?php echo htmlspecialchars($cat['name']); ?>" loading="lazy">
-                        <?php if (!empty($cat['is_made_to_order'])): ?>
-                            <span class="mkb-cat-mto-badge">Made to Order</span>
-                        <?php endif; ?>
-                    </div>
-                    <div class="mkb-cat-tile-overlay">
-                        <h3><?php echo htmlspecialchars($cat['name']); ?></h3>
-                        <span><?php echo (int)$cat['product_count']; ?> <?php echo (int)$cat['product_count'] === 1 ? 'Piece' : 'Pieces'; ?> &rarr;</span>
-                    </div>
-                </a>
-            <?php endforeach; ?>
-        </div>
+
+        <?php if (empty($homeCategories)): ?>
+            <div class="mkb-cat-empty-state">
+                <p>No homepage categories are currently visible. Enable categories from Admin Settings or explore all collections below.</p>
+                <a href="<?php echo assetUrl('shop.php'); ?>" class="aoud-btn aoud-btn-black">Explore All Collections &rarr;</a>
+            </div>
+        <?php else: ?>
+            <?php if ($catSectionLayout === 'carousel'): ?>
+            <div class="aoud-carousel-wrapper mkb-cat-carousel-wrap">
+                <button type="button" class="aoud-carousel-arrow prev" data-target="homeCatShowcaseGrid" aria-label="Previous categories"><i class="las la-angle-left"></i></button>
+            <?php endif; ?>
+            <div id="homeCatShowcaseGrid" class="mkb-cat-showcase-grid layout-<?php echo htmlspecialchars($catSectionLayout); ?>">
+                <?php foreach ($homeCategories as $cat):
+                    $isFeatured = !empty($cat['is_featured']);
+                    $isMto = !empty($cat['is_made_to_order']);
+                    $btnText = trim((string)($cat['button_text'] ?? '')) !== '' ? $cat['button_text'] : 'Shop Now';
+                    $subtitle = trim((string)($cat['subtitle'] ?? ''));
+                ?>
+                    <a href="<?php echo assetUrl('shop.php?category=' . urlencode($cat['slug'])); ?>"
+                       class="mkb-cat-showcase-card <?php echo $isFeatured ? 'is-featured-spotlight' : ''; ?>"
+                       data-featured="<?php echo $isFeatured ? '1' : '0'; ?>"
+                       data-mto="<?php echo $isMto ? '1' : '0'; ?>">
+                        <div class="mkb-cat-showcase-media">
+                            <img src="<?php echo htmlspecialchars(assetUrl($cat['image'])); ?>" alt="<?php echo htmlspecialchars($cat['name']); ?> — StyleStudioByMKB" loading="lazy">
+                            <div class="mkb-cat-showcase-top-badges">
+                                <span class="mkb-cat-count-pill"><?php echo (int)$cat['product_count']; ?> <?php echo (int)$cat['product_count'] === 1 ? 'Piece' : 'Pieces'; ?></span>
+                                <?php if ($isFeatured): ?>
+                                    <span class="mkb-cat-featured-pill"><i class="las la-star"></i> Signature</span>
+                                <?php elseif ($isMto): ?>
+                                    <span class="mkb-cat-mto-badge">Made to Order</span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <div class="mkb-cat-showcase-body">
+                            <?php if ($isMto && $isFeatured): ?>
+                                <span class="mkb-cat-inline-tag">Made to Order &bull; Bespoke</span>
+                            <?php endif; ?>
+                            <h3><?php echo htmlspecialchars($cat['name']); ?></h3>
+                            <?php if ($subtitle !== ''): ?>
+                                <p class="mkb-cat-sub"><?php echo htmlspecialchars($subtitle); ?></p>
+                            <?php endif; ?>
+                            <span class="mkb-cat-cta-pill">
+                                <span><?php echo htmlspecialchars($btnText); ?></span>
+                                <i class="las la-arrow-right"></i>
+                            </span>
+                        </div>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+            <?php if ($catSectionLayout === 'carousel'): ?>
+                <button type="button" class="aoud-carousel-arrow next" data-target="homeCatShowcaseGrid" aria-label="Next categories"><i class="las la-angle-right"></i></button>
+            </div>
+            <?php endif; ?>
+        <?php endif; ?>
     </div>
 </section>
 

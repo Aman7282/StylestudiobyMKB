@@ -73,6 +73,7 @@ function initSchema(PDO $pdo, string $driver): void {
         image VARCHAR(255) DEFAULT '',
         is_featured TINYINT(1) DEFAULT 0,
         is_made_to_order TINYINT(1) DEFAULT 0,
+        show_on_home TINYINT(1) DEFAULT 1,
         sort_order INT DEFAULT 0,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )");
@@ -198,12 +199,15 @@ function initSchema(PDO $pdo, string $driver): void {
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )");
 
-    // Safe migration for existing databases: ensure products.faqs_json & products.video_url exist
+    // Safe migration for existing databases: ensure products.faqs_json, products.video_url & categories.show_on_home exist
     try {
         $pdo->exec("ALTER TABLE products ADD COLUMN faqs_json $textType");
     } catch (Exception $e) {}
     try {
         $pdo->exec("ALTER TABLE products ADD COLUMN video_url VARCHAR(255) DEFAULT ''");
+    } catch (Exception $e) {}
+    try {
+        $pdo->exec("ALTER TABLE categories ADD COLUMN show_on_home TINYINT(1) DEFAULT 1");
     } catch (Exception $e) {}
 
     seedInitialData($pdo);
@@ -232,7 +236,13 @@ function seedInitialData(PDO $pdo): void {
             'story_subtitle' => 'From vibrant festive ghararas and jewel-toned velvets to fluid kaftans and sarees, every StyleStudioByMKB piece is stitched with love and available in custom measurements.',
             'story_image' => 'uploads/products/mkb-formal-lilac-1.jpg',
             'shipping_fee' => '0',
-            'announcement_text' => 'WORLDWIDE SHIPPING AVAILABLE • CUSTOM TAILORING & WHATSAPP ASSISTANCE: +92 325 4724620'
+            'announcement_text' => 'WORLDWIDE SHIPPING AVAILABLE • CUSTOM TAILORING & WHATSAPP ASSISTANCE: +92 325 4724620',
+            'cat_section_eyebrow' => 'CURATED ATELIER EDITS',
+            'cat_section_title' => 'Shop By Category',
+            'cat_section_subtitle' => 'From Ready-to-Ship Pret & Festive Wear to Made-to-Order Formals, Casuals, Kaftans & Bridal Couture.',
+            'cat_section_layout' => 'mosaic',
+            'cat_hide_empty' => '0',
+            'cat_featured_only' => '0'
         ];
         $stmt = $pdo->prepare("INSERT INTO settings (setting_key, setting_value) VALUES (?, ?)");
         foreach ($defaults as $k => $v) {

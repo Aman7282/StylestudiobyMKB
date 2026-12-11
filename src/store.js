@@ -4,7 +4,7 @@ const crypto = require('crypto');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'store.json');
-const CATALOG_VERSION = 5;
+const CATALOG_VERSION = 6;
 
 function hashPassword(pwd) {
   return crypto.createHash('sha256').update('mkb_salt_2026:' + String(pwd)).digest('hex');
@@ -63,18 +63,24 @@ function createInitialData() {
       story_subtitle: 'From opulent velvet cutwork and floral jacquard silk to zardozi formals and ombré couture, every StyleStudioByMKB piece is stitched with precision and shipped worldwide.',
       story_image: 'uploads/products/mkb-formal-lilac-1.jpg',
       shipping_fee: '0',
-      announcement_text: 'WORLDWIDE SHIPPING AVAILABLE • CUSTOM TAILORING & WHATSAPP ASSISTANCE: +92 325 4724620'
+      announcement_text: 'WORLDWIDE SHIPPING AVAILABLE • CUSTOM TAILORING & WHATSAPP ASSISTANCE: +92 325 4724620',
+      cat_section_eyebrow: 'CURATED ATELIER EDITS',
+      cat_section_title: 'Shop By Category',
+      cat_section_subtitle: 'From Ready-to-Ship Pret & Festive Wear to Made-to-Order Formals, Casuals, Kaftans & Bridal Couture.',
+      cat_section_layout: 'mosaic',
+      cat_hide_empty: '0',
+      cat_featured_only: '0'
     },
     categories: [
-      { id: 1, name: 'New Arrivals', slug: 'new-arrivals', subtitle: "Fresh Atelier Drops You'll Love", button_text: 'Shop New Arrivals', image: 'uploads/products/mkb-festive-midnight-slit-1.jpg', is_featured: true, is_made_to_order: false, sort_order: 1 },
-      { id: 2, name: 'Ready to Ship (Pret)', slug: 'ready-to-ship-pret', subtitle: 'Instant Luxury Pret Silhouettes', button_text: 'Explore Pret', image: 'uploads/products/mkb-festive-teal-1.jpg', is_featured: true, is_made_to_order: false, sort_order: 2 },
-      { id: 9, name: 'Festive Wear', slug: 'festive-wear', subtitle: 'Signature Velvet, Jacquard, Silk & Embroidered Festive Ensembles', button_text: 'Shop Festive Wear', image: 'uploads/products/mkb-festive-navy-1.jpg', is_featured: true, is_made_to_order: false, sort_order: 3 },
-      { id: 3, name: 'Formals (Made to Order)', slug: 'formals-made-to-order', subtitle: 'Hand-Embellished Luxury Formals Crafted to Order', button_text: 'Order Formals', image: 'uploads/products/mkb-formal-lilac-1.jpg', is_featured: false, is_made_to_order: true, sort_order: 4 },
-      { id: 4, name: 'Casuals', slug: 'casuals', subtitle: 'Refined Everyday Elegance', button_text: 'Shop Casuals', image: 'uploads/products/mkb-casual-slate-silk.jpg', is_featured: false, is_made_to_order: false, sort_order: 5 },
-      { id: 5, name: 'Kaftans', slug: 'kaftans', subtitle: 'Effortless Draped Couture Kaftans', button_text: 'Explore Kaftans', image: 'uploads/products/mkb-festive-emerald-velvet-1.jpg', is_featured: false, is_made_to_order: false, sort_order: 6 },
-      { id: 6, name: 'Sarees', slug: 'sarees', subtitle: 'Signature Hand-Worked Drapes', button_text: 'Explore Sarees', image: 'uploads/products/mkb-formal-emerald-1.jpg', is_featured: false, is_made_to_order: true, sort_order: 7 },
-      { id: 7, name: 'Bridal Couture (Made to Order)', slug: 'bridal-couture-made-to-order', subtitle: 'Heirloom Bespoke Bridal Masterpieces', button_text: 'Explore Bridal', image: 'uploads/products/mkb-formal-crimson-1.jpg', is_featured: false, is_made_to_order: true, sort_order: 8 },
-      { id: 8, name: 'Replicas', slug: 'replicas', subtitle: 'Master-Crafted Designer Inspired Edits', button_text: 'Shop Replicas', image: 'uploads/products/mkb-formal-ombre-1.jpg', is_featured: false, is_made_to_order: false, sort_order: 9 }
+      { id: 1, name: 'New Arrivals', slug: 'new-arrivals', subtitle: "Fresh Atelier Drops You'll Love", button_text: 'Shop New Arrivals', image: 'uploads/products/mkb-festive-midnight-slit-1.jpg', is_featured: true, is_made_to_order: false, show_on_home: true, sort_order: 1 },
+      { id: 2, name: 'Ready to Ship (Pret)', slug: 'ready-to-ship-pret', subtitle: 'Instant Luxury Pret Silhouettes', button_text: 'Explore Pret', image: 'uploads/products/mkb-festive-teal-1.jpg', is_featured: true, is_made_to_order: false, show_on_home: true, sort_order: 2 },
+      { id: 9, name: 'Festive Wear', slug: 'festive-wear', subtitle: 'Signature Velvet, Jacquard, Silk & Embroidered Festive Ensembles', button_text: 'Shop Festive Wear', image: 'uploads/products/mkb-festive-navy-1.jpg', is_featured: true, is_made_to_order: false, show_on_home: true, sort_order: 3 },
+      { id: 3, name: 'Formals (Made to Order)', slug: 'formals-made-to-order', subtitle: 'Hand-Embellished Luxury Formals Crafted to Order', button_text: 'Order Formals', image: 'uploads/products/mkb-formal-lilac-1.jpg', is_featured: true, is_made_to_order: true, show_on_home: true, sort_order: 4 },
+      { id: 4, name: 'Casuals', slug: 'casuals', subtitle: 'Refined Everyday Elegance', button_text: 'Shop Casuals', image: 'uploads/products/mkb-casual-slate-silk.jpg', is_featured: false, is_made_to_order: false, show_on_home: true, sort_order: 5 },
+      { id: 5, name: 'Kaftans', slug: 'kaftans', subtitle: 'Effortless Draped Couture Kaftans', button_text: 'Explore Kaftans', image: 'uploads/products/mkb-festive-emerald-velvet-1.jpg', is_featured: false, is_made_to_order: false, show_on_home: true, sort_order: 6 },
+      { id: 6, name: 'Sarees', slug: 'sarees', subtitle: 'Signature Hand-Worked Drapes', button_text: 'Explore Sarees', image: 'uploads/products/mkb-formal-emerald-1.jpg', is_featured: false, is_made_to_order: true, show_on_home: true, sort_order: 7 },
+      { id: 7, name: 'Bridal Couture (Made to Order)', slug: 'bridal-couture-made-to-order', subtitle: 'Heirloom Bespoke Bridal Masterpieces', button_text: 'Explore Bridal', image: 'uploads/products/mkb-formal-crimson-1.jpg', is_featured: false, is_made_to_order: true, show_on_home: true, sort_order: 8 },
+      { id: 8, name: 'Replicas', slug: 'replicas', subtitle: 'Master-Crafted Designer Inspired Edits', button_text: 'Shop Replicas', image: 'uploads/products/mkb-formal-ombre-1.jpg', is_featured: false, is_made_to_order: false, show_on_home: true, sort_order: 9 }
     ],
     products: [
       // Formals (Made to Order) — 5 HD Studio Outfits
@@ -350,6 +356,9 @@ function loadStore() {
         cached.settings.email = fresh.settings.email;
         cached.settings.announcement_text = fresh.settings.announcement_text;
         cached.settings.story_image = fresh.settings.story_image;
+        ['cat_section_eyebrow', 'cat_section_title', 'cat_section_subtitle', 'cat_section_layout', 'cat_hide_empty', 'cat_featured_only'].forEach(k => {
+          if (cached.settings[k] === undefined) cached.settings[k] = fresh.settings[k];
+        });
         cached.catalog_version = CATALOG_VERSION;
         saveStore();
       }
@@ -395,6 +404,18 @@ function getCategoriesWithCounts(store) {
     }));
 }
 
+function getHomeCategories(store) {
+  const s = store || loadStore();
+  const featuredOnly = String(s.settings.cat_featured_only || '0') === '1';
+  const hideEmpty = String(s.settings.cat_hide_empty || '0') === '1';
+  return getCategoriesWithCounts(s).filter(c => {
+    if (c.show_on_home === false) return false;
+    if (featuredOnly && !c.is_featured) return false;
+    if (hideEmpty && c.product_count === 0) return false;
+    return true;
+  });
+}
+
 function nextId(list) {
   return list.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
 }
@@ -408,5 +429,6 @@ module.exports = {
   getEffectivePrice,
   formatPrice,
   getCategoriesWithCounts,
+  getHomeCategories,
   nextId
 };

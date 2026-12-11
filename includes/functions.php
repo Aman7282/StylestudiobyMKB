@@ -65,7 +65,22 @@ function getBoutiqueWhatsAppContacts(): array {
 
 function getCategories(): array {
     $pdo = getDB();
-    return $pdo->query("SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.status = 'active') AS product_count FROM categories c ORDER BY c.sort_order ASC, c.id ASC")->fetchAll();
+    return $pdo->query("SELECT c.*, (
+        SELECT COUNT(*) FROM products p
+        WHERE p.status = 'active' AND (p.category_id = c.id OR (c.slug = 'new-arrivals' AND p.is_new_arrival = 1))
+    ) AS product_count FROM categories c ORDER BY c.sort_order ASC, c.id ASC")->fetchAll();
+}
+
+function getHomeCategories(): array {
+    $all = getCategories();
+    $featuredOnly = getSetting('cat_featured_only', '0') === '1';
+    $hideEmpty = getSetting('cat_hide_empty', '0') === '1';
+    return array_values(array_filter($all, function ($c) use ($featuredOnly, $hideEmpty) {
+        if (isset($c['show_on_home']) && (int)$c['show_on_home'] === 0) return false;
+        if ($featuredOnly && empty($c['is_featured'])) return false;
+        if ($hideEmpty && (int)$c['product_count'] === 0) return false;
+        return true;
+    }));
 }
 
 function getCartItems(): array {

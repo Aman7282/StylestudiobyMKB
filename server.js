@@ -7,7 +7,7 @@ const crypto = require('crypto');
 
 const {
   loadStore, saveStore, hashPassword, slugify, normalizeWaPhone,
-  getEffectivePrice, formatPrice, getCategoriesWithCounts, nextId
+  getEffectivePrice, formatPrice, getCategoriesWithCounts, getHomeCategories, nextId
 } = require('./src/store');
 const {
   esc, asset, renderStars, renderSizeChartTables, renderWhatsAppCards, renderProductCard, renderLayout
@@ -268,7 +268,15 @@ app.get(['/', '/index.php'], (req, res) => {
   const festiveProducts = festiveCat ? activeProducts.filter(p => p.category_id === festiveCat.id).slice(0, 4) : [];
   const spotlight = activeProducts.slice(0, 3);
   const allCats = getCategoriesWithCounts(store);
+  const homeCats = getHomeCategories(store);
   const s = store.settings;
+  const catSectionEyebrow = s.cat_section_eyebrow !== undefined ? s.cat_section_eyebrow : 'CURATED BY ATELIER MKB';
+  const catSectionTitle = s.cat_section_title || 'Shop By Category';
+  const catSectionSubtitle = s.cat_section_subtitle !== undefined ? s.cat_section_subtitle : 'From Ready-to-Ship Pret to Made-to-Order Formals, Kaftans, Sarees, Bridal Couture & Replicas.';
+  const catSectionLayout = ['mosaic', 'grid', 'carousel'].includes(s.cat_section_layout) ? s.cat_section_layout : 'mosaic';
+  const hasFeaturedHomeCats = homeCats.some(c => c.is_featured);
+  const hasMtoHomeCats = homeCats.some(c => c.is_made_to_order);
+  const hasRtsHomeCats = homeCats.some(c => !c.is_made_to_order);
 
   const homeFaqs = [
     { q: 'Does StyleStudioByMKB offer worldwide shipping?', a: 'Yes. StyleStudioByMKB ships worldwide from our Lahore atelier to Pakistan, the UK, USA, Canada, UAE, Saudi Arabia, Europe, and Australia with tracked courier delivery.' },
@@ -312,22 +320,47 @@ app.get(['/', '/index.php'], (req, res) => {
   </div>
 </section>
 
-<section class="aoud-section mkb-all-categories-section">
+<section class="aoud-section mkb-all-categories-section" id="shopByCategorySection">
   <div class="aoud-container aoud-narrow-container">
-    <div class="aoud-section-header">
-      <span class="aoud-eyebrow-tag">SHOP MKB COLLECTIONS</span>
-      <h2 class="aoud-section-title">Shop By Category</h2>
-      <p class="aoud-section-subtitle">From Ready-to-Ship Pret to Made-to-Order Formals, Kaftans, Sarees, Bridal Couture &amp; Replicas.</p>
+    <div class="mkb-cat-showcase-head">
+      <div class="aoud-section-header mkb-cat-showcase-title-wrap">
+        ${catSectionEyebrow ? `<span class="aoud-eyebrow-tag">${esc(catSectionEyebrow)}</span>` : ''}
+        <h2 class="aoud-section-title">${esc(catSectionTitle)}</h2>
+        ${catSectionSubtitle ? `<p class="aoud-section-subtitle">${esc(catSectionSubtitle)}</p>` : ''}
+      </div>
+      ${homeCats.length > 1 ? `<div class="mkb-cat-filter-pills" role="tablist" aria-label="Filter categories">
+        <button type="button" class="mkb-cat-filter-btn active js-home-cat-filter" data-filter="all">All Collections <span>${homeCats.length}</span></button>
+        ${hasFeaturedHomeCats ? `<button type="button" class="mkb-cat-filter-btn js-home-cat-filter" data-filter="featured"><i class="las la-star"></i> Signature Edits</button>` : ''}
+        ${hasRtsHomeCats ? `<button type="button" class="mkb-cat-filter-btn js-home-cat-filter" data-filter="rts">Ready to Ship</button>` : ''}
+        ${hasMtoHomeCats ? `<button type="button" class="mkb-cat-filter-btn js-home-cat-filter" data-filter="mto">Made to Order</button>` : ''}
+      </div>` : ''}
     </div>
-    <div class="mkb-8cat-grid">
-      ${allCats.map(cat => `<a href="/shop?category=${encodeURIComponent(cat.slug)}" class="mkb-cat-tile">
-        <div class="mkb-cat-tile-img">
-          <img src="${esc(asset(cat.image))}" alt="${esc(cat.name)}" loading="lazy">
-          ${cat.is_made_to_order ? '<span class="mkb-cat-mto-badge">Made to Order</span>' : ''}
+    ${!homeCats.length ? `<div class="mkb-cat-empty-state"><p>No homepage categories are currently visible. Enable categories from Admin Settings or explore all collections below.</p><a href="/shop" class="aoud-btn aoud-btn-black">Explore All Collections &rarr;</a></div>` : `
+    ${catSectionLayout === 'carousel' ? `<div class="aoud-carousel-wrapper mkb-cat-carousel-wrap"><button type="button" class="aoud-carousel-arrow prev" data-target="homeCatShowcaseGrid" aria-label="Previous categories"><i class="las la-angle-left"></i></button>` : ''}
+    <div id="homeCatShowcaseGrid" class="mkb-cat-showcase-grid layout-${esc(catSectionLayout)}">
+      ${homeCats.map(cat => {
+        const isFeatured = Boolean(cat.is_featured);
+        const isMto = Boolean(cat.is_made_to_order);
+        const btnText = (cat.button_text && String(cat.button_text).trim()) ? String(cat.button_text).trim() : 'Shop Now';
+        const subtitle = (cat.subtitle && String(cat.subtitle).trim()) ? String(cat.subtitle).trim() : '';
+        return `<a href="/shop?category=${encodeURIComponent(cat.slug)}" class="mkb-cat-showcase-card ${isFeatured ? 'is-featured-spotlight' : ''}" data-featured="${isFeatured ? '1' : '0'}" data-mto="${isMto ? '1' : '0'}">
+        <div class="mkb-cat-showcase-media">
+          <img src="${esc(asset(cat.image))}" alt="${esc(cat.name)} — StyleStudioByMKB" loading="lazy">
+          <div class="mkb-cat-showcase-top-badges">
+            <span class="mkb-cat-count-pill">${cat.product_count} ${cat.product_count === 1 ? 'Piece' : 'Pieces'}</span>
+            ${isFeatured ? '<span class="mkb-cat-featured-pill"><i class="las la-star"></i> Signature</span>' : (isMto ? '<span class="mkb-cat-mto-badge">Made to Order</span>' : '')}
+          </div>
         </div>
-        <div class="mkb-cat-tile-overlay"><h3>${esc(cat.name)}</h3><span>${cat.product_count} ${cat.product_count === 1 ? 'Piece' : 'Pieces'} &rarr;</span></div>
-      </a>`).join('')}
+        <div class="mkb-cat-showcase-body">
+          ${isMto && isFeatured ? '<span class="mkb-cat-inline-tag">Made to Order &bull; Bespoke</span>' : ''}
+          <h3>${esc(cat.name)}</h3>
+          ${subtitle ? `<p class="mkb-cat-sub">${esc(subtitle)}</p>` : ''}
+          <span class="mkb-cat-cta-pill"><span>${esc(btnText)}</span><i class="las la-arrow-right"></i></span>
+        </div>
+      </a>`;
+      }).join('')}
     </div>
+    ${catSectionLayout === 'carousel' ? `<button type="button" class="aoud-carousel-arrow next" data-target="homeCatShowcaseGrid" aria-label="Next categories"><i class="las la-angle-right"></i></button></div>` : ''}`}
   </div>
 </section>
 
@@ -1375,9 +1408,12 @@ app.post('/admin/custom-orders/update/:id', requireAdmin, (req, res) => {
   res.redirect(`/admin/custom-orders?view=${req.params.id}&msg=` + encodeURIComponent('Custom order updated.'));
 });
 
+const categoryUpload = createUploader('categories');
+
 app.get(['/admin/settings', '/admin/settings.php'], requireAdmin, (req, res) => {
   const store = loadStore();
-  res.send(renderAdminLayout({ title: 'Categories & Store Settings', active: 'settings', store, flash: req.query.msg, content: renderSettingsAdmin(store) }));
+  const editCat = req.query.edit_cat ? store.categories.find(c => c.id === Number(req.query.edit_cat)) || null : null;
+  res.send(renderAdminLayout({ title: 'Categories & Store Settings', active: 'settings', store, flash: req.query.msg, content: renderSettingsAdmin(store, editCat) }));
 });
 
 app.post('/admin/settings/save', requireAdmin, (req, res) => {
@@ -1386,18 +1422,82 @@ app.post('/admin/settings/save', requireAdmin, (req, res) => {
     if (req.body[k] !== undefined) store.settings[k] = String(req.body[k]).trim();
   });
   saveStore();
-  res.redirect('/admin/settings?msg=' + encodeURIComponent('Settings saved.'));
+  res.redirect('/admin/settings?msg=' + encodeURIComponent('Store settings saved.'));
+});
+
+app.post('/admin/settings/save-cat-section', requireAdmin, (req, res) => {
+  const store = loadStore();
+  const layout = ['mosaic', 'grid', 'carousel'].includes(req.body.cat_section_layout) ? req.body.cat_section_layout : 'mosaic';
+  store.settings.cat_section_eyebrow = String(req.body.cat_section_eyebrow || '').trim();
+  store.settings.cat_section_title = String(req.body.cat_section_title || 'Shop By Category').trim() || 'Shop By Category';
+  store.settings.cat_section_subtitle = String(req.body.cat_section_subtitle || '').trim();
+  store.settings.cat_section_layout = layout;
+  store.settings.cat_featured_only = req.body.cat_featured_only ? '1' : '0';
+  store.settings.cat_hide_empty = req.body.cat_hide_empty ? '1' : '0';
+  saveStore();
+  res.redirect('/admin/settings?msg=' + encodeURIComponent('Homepage "Shop By Category" section settings updated.'));
+});
+
+app.post('/admin/settings/save-category', requireAdmin, categoryUpload.single('cat_image'), (req, res) => {
+  const store = loadStore();
+  const catId = Number(req.body.cat_id || 0);
+  const name = String(req.body.name || '').trim();
+  if (!name) {
+    return res.redirect('/admin/settings?msg=' + encodeURIComponent('Category name is required.'));
+  }
+  const subtitle = String(req.body.subtitle || '').trim();
+  const buttonText = String(req.body.button_text || 'Shop Now').trim() || 'Shop Now';
+  const sortOrder = Math.max(1, parseInt(req.body.sort_order, 10) || (store.categories.length + 1));
+  const showOnHome = Boolean(req.body.show_on_home);
+  const isFeatured = Boolean(req.body.is_featured);
+  const isMto = Boolean(req.body.is_made_to_order);
+  const uploadedImg = req.file ? `uploads/categories/${req.file.filename}` : null;
+
+  if (catId > 0) {
+    const existing = store.categories.find(c => c.id === catId);
+    if (existing) {
+      existing.name = name;
+      existing.subtitle = subtitle;
+      existing.button_text = buttonText;
+      existing.sort_order = sortOrder;
+      existing.show_on_home = showOnHome;
+      existing.is_featured = isFeatured;
+      existing.is_made_to_order = isMto;
+      if (uploadedImg) existing.image = uploadedImg;
+      saveStore();
+      return res.redirect('/admin/settings?msg=' + encodeURIComponent(`Category "${name}" updated.`));
+    }
+  }
+
+  let slug = slugify(name);
+  if (store.categories.some(c => c.slug === slug)) slug += '-' + Date.now();
+  store.categories.push({
+    id: nextId(store.categories),
+    name,
+    slug,
+    subtitle,
+    button_text: buttonText,
+    image: uploadedImg || 'uploads/products/mkb-formal-lilac-1.jpg',
+    is_featured: isFeatured,
+    is_made_to_order: isMto,
+    show_on_home: showOnHome,
+    sort_order: sortOrder
+  });
+  saveStore();
+  return res.redirect('/admin/settings?msg=' + encodeURIComponent(`Category "${name}" added.`));
 });
 
 app.post('/admin/settings/add-category', requireAdmin, (req, res) => {
   const store = loadStore();
   const name = String(req.body.name || '').trim();
   if (name) {
+    let slug = slugify(name);
+    if (store.categories.some(c => c.slug === slug)) slug += '-' + Date.now();
     store.categories.push({
-      id: nextId(store.categories), name, slug: slugify(name),
+      id: nextId(store.categories), name, slug,
       subtitle: String(req.body.subtitle || '').trim(), button_text: 'Shop Now',
       image: 'uploads/products/mkb-formal-lilac-1.jpg', is_featured: false,
-      is_made_to_order: Boolean(req.body.is_made_to_order), sort_order: store.categories.length + 1
+      is_made_to_order: Boolean(req.body.is_made_to_order), show_on_home: true, sort_order: store.categories.length + 1
     });
     saveStore();
   }

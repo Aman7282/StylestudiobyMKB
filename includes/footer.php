@@ -233,6 +233,6 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     </nav>
 
     <div class="aoud-toast" id="aoudToast"></div>
-    <script src="<?php echo assetUrl('assets/js/main.js'); ?>?v=5.4"></script>
+    <script src="<?php echo assetUrl('assets/js/main.js'); ?>?v=5.7"></script>
 </body>
 </html>

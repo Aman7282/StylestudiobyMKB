@@ -345,9 +345,10 @@ function renderCustomOrdersAdmin(store, viewCo) {
 </div>`;
 }
 
-function renderSettingsAdmin(store) {
+function renderSettingsAdmin(store, editCat = null) {
   const s = store.settings;
   const categories = getCategoriesWithCounts(store);
+  const curLayout = s.cat_section_layout || 'mosaic';
   return `
 <div class="admin-dashboard-grid">
   <div class="admin-card">
@@ -362,21 +363,102 @@ function renderSettingsAdmin(store) {
       <div class="admin-form-group"><label>Store Contact Phone</label><input type="text" name="phone" value="${esc(s.phone || '+92 325 4724620')}"></div>
       <div class="admin-form-group"><label>Hero Headline</label><input type="text" name="hero_title" value="${esc(s.hero_title || '')}"></div>
       <div class="admin-form-group"><label>Address</label><input type="text" name="address" value="${esc(s.address || '')}"></div>
-      <button type="submit" class="admin-btn admin-btn-primary">Save Settings</button>
+      <button type="submit" class="admin-btn admin-btn-primary">Save Store Settings</button>
     </form>
   </div>
+
   <div class="admin-card">
-    <div class="admin-card-header"><h2>Shop MKB Categories (${categories.length})</h2></div>
-    <table class="admin-table mb-25">
-      <thead><tr><th>Name</th><th>Products</th><th>Action</th></tr></thead>
-      <tbody>${categories.map(c => `<tr><td><strong>${esc(c.name)}</strong></td><td>${c.product_count}</td><td><form method="POST" action="/admin/settings/delete-category/${c.id}" onsubmit="return confirm('Delete category?');"><button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button></form></td></tr>`).join('')}</tbody>
-    </table>
-    <form method="POST" action="/admin/settings/add-category">
-      <div class="admin-form-group"><label>Add New Category</label><input type="text" name="name" required placeholder="Category Name"></div>
-      <div class="admin-form-group"><label>Subtitle</label><input type="text" name="subtitle" placeholder="Short description"></div>
-      <label class="admin-checkbox"><input type="checkbox" name="is_made_to_order" value="1"> Made to Order</label>
-      <button type="submit" class="admin-btn admin-btn-primary admin-btn-sm mt-10">Add Category</button>
+    <div class="admin-card-header"><h2>Homepage "Shop By Category" Design</h2></div>
+    <form method="POST" action="/admin/settings/save-cat-section">
+      <div class="admin-form-group"><label>Eyebrow Label (Above Title)</label><input type="text" name="cat_section_eyebrow" value="${esc(s.cat_section_eyebrow !== undefined ? s.cat_section_eyebrow : 'CURATED BY ATELIER MKB')}" placeholder="CURATED BY ATELIER MKB"></div>
+      <div class="admin-form-group"><label>Section Heading (H2)</label><input type="text" name="cat_section_title" value="${esc(s.cat_section_title || 'Shop By Category')}" required></div>
+      <div class="admin-form-group"><label>Section Subtitle</label><textarea name="cat_section_subtitle" rows="2">${esc(s.cat_section_subtitle !== undefined ? s.cat_section_subtitle : 'From Ready-to-Ship Pret to Made-to-Order Formals, Kaftans, Sarees, Bridal Couture & Replicas.')}</textarea></div>
+      <div class="admin-form-group">
+        <label>Homepage Display Layout</label>
+        <select name="cat_section_layout">
+          <option value="mosaic" ${curLayout === 'mosaic' ? 'selected' : ''}>Editorial Spotlight Mosaic (Featured Bento + Cards)</option>
+          <option value="grid" ${curLayout === 'grid' ? 'selected' : ''}>Classic Uniform Grid (3 Columns Desktop / 2 Mobile)</option>
+          <option value="carousel" ${curLayout === 'carousel' ? 'selected' : ''}>Interactive Slider Carousel</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+        <label class="admin-checkbox"><input type="checkbox" name="cat_featured_only" value="1" ${String(s.cat_featured_only || '0') === '1' ? 'checked' : ''}> Show ONLY Featured Categories on Homepage</label>
+        <label class="admin-checkbox"><input type="checkbox" name="cat_hide_empty" value="1" ${String(s.cat_hide_empty || '0') === '1' ? 'checked' : ''}> Automatically hide categories with 0 products</label>
+      </div>
+      <button type="submit" class="admin-btn admin-btn-primary">Save Category Section Design</button>
     </form>
+  </div>
+
+  <div class="admin-card" style="grid-column: 1 / -1;">
+    <div class="admin-card-header">
+      <h2>Dynamic Homepage Categories (${categories.length})</h2>
+      ${editCat ? '<a href="/admin/settings" class="admin-btn admin-btn-sm">+ Add New Category Instead</a>' : ''}
+    </div>
+    <div style="overflow-x:auto;margin-bottom:28px;">
+      <table class="admin-table">
+        <thead>
+          <tr><th>Photo</th><th>Category &amp; Subtitle</th><th>CTA Button</th><th>Order</th><th>Homepage Visibility &amp; Badges</th><th>Products</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          ${categories.map(c => {
+            const showHome = c.show_on_home !== false;
+            return `<tr>
+              <td><img src="${esc(asset(c.image))}" alt="" style="width:46px;height:60px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #e5e1d8;"></td>
+              <td>
+                <strong>${esc(c.name)}</strong>
+                ${c.subtitle ? `<div style="font-size:12px;color:#666;max-width:260px;">${esc(c.subtitle)}</div>` : ''}
+                <div style="font-size:11px;color:#999;">/shop?category=${esc(c.slug)}</div>
+              </td>
+              <td><span style="font-size:12px;padding:3px 9px;border-radius:999px;background:#f4f2ee;border:1px solid #e0dcd3;">${esc(c.button_text || 'Shop Now')}</span></td>
+              <td><strong>#${c.sort_order}</strong></td>
+              <td>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                  ${showHome ? '<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:#e6f4ea;color:#137333;font-weight:600;">Visible on Home</span>' : '<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:#f3f3f3;color:#777;">Hidden on Home</span>'}
+                  ${c.is_featured ? '<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:#161616;color:#f3dfba;font-weight:600;">★ Featured</span>' : ''}
+                  ${c.is_made_to_order ? '<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:#f5efe4;color:#6b5229;">Made to Order</span>' : ''}
+                </div>
+              </td>
+              <td>${c.product_count}</td>
+              <td>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <a href="/admin/settings?edit_cat=${c.id}#catEditorCard" class="admin-btn admin-btn-sm">Edit</a>
+                  <form method="POST" action="/admin/settings/delete-category/${c.id}" onsubmit="return confirm('Delete category?');"><button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button></form>
+                </div>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div id="catEditorCard" style="background:#faf9f6;border:1px solid #e7e2d9;border-radius:14px;padding:20px;">
+      <h3 style="margin:0 0 14px;font-size:17px;">${editCat ? 'Edit Category: ' + esc(editCat.name) : 'Add New Category'}</h3>
+      <form method="POST" action="/admin/settings/save-category" enctype="multipart/form-data">
+        <input type="hidden" name="cat_id" value="${editCat ? editCat.id : 0}">
+        <div class="admin-form-row-2">
+          <div class="admin-form-group"><label>Category Name *</label><input type="text" name="name" required value="${editCat ? esc(editCat.name) : ''}" placeholder="e.g. Festive Wear"></div>
+          <div class="admin-form-group"><label>CTA Button Text</label><input type="text" name="button_text" value="${editCat ? esc(editCat.button_text || 'Shop Now') : 'Shop Now'}" placeholder="e.g. Explore Festive"></div>
+        </div>
+        <div class="admin-form-row-2">
+          <div class="admin-form-group"><label>Editorial Subtitle</label><input type="text" name="subtitle" value="${editCat ? esc(editCat.subtitle || '') : ''}" placeholder="Short catchy tagline for homepage card"></div>
+          <div class="admin-form-group"><label>Display Order (1 = First)</label><input type="number" name="sort_order" min="1" value="${editCat ? editCat.sort_order : categories.length + 1}"></div>
+        </div>
+        <div class="admin-form-group">
+          <label>Category Showcase Photo (Portrait 3:4 recommended)</label>
+          ${editCat && editCat.image ? `<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;"><img src="${esc(asset(editCat.image))}" alt="" style="width:54px;height:70px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #ddd;"><span style="font-size:12px;color:#666;">Current photo: <code>${esc(editCat.image)}</code> (upload a new photo below to replace)</span></div>` : ''}
+          <input type="file" name="cat_image" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:18px;margin:12px 0 18px;">
+          <label class="admin-checkbox"><input type="checkbox" name="show_on_home" value="1" ${!editCat || editCat.show_on_home !== false ? 'checked' : ''}> Show on Homepage</label>
+          <label class="admin-checkbox"><input type="checkbox" name="is_featured" value="1" ${editCat && editCat.is_featured ? 'checked' : ''}> Featured Spotlight (Larger Bento Card)</label>
+          <label class="admin-checkbox"><input type="checkbox" name="is_made_to_order" value="1" ${editCat && editCat.is_made_to_order ? 'checked' : ''}> Made to Order Badge</label>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <button type="submit" class="admin-btn admin-btn-primary">${editCat ? 'Update Category' : 'Add Category'}</button>
+          ${editCat ? '<a href="/admin/settings" class="admin-btn">Cancel Edit</a>' : ''}
+        </div>
+      </form>
+    </div>
   </div>
 </div>`;
 }

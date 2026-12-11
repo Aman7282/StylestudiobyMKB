@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('.js-add-to-cart').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); addToCart(btn.dataset.id, btn.dataset.size || 'Medium', 1, true); }));
     document.querySelectorAll('.js-wishlist-btn').forEach(btn => btn.addEventListener('click', (e) => { e.preventDefault(); btn.classList.toggle('active'); const i = btn.querySelector('i'); if (i) i.className = btn.classList.contains('active') ? 'las la-heart' : 'lar la-heart'; if (btn.classList.contains('active')) showToast('Saved to Wishlist'); }));
-    document.querySelectorAll('.aoud-carousel-arrow').forEach(arrow => arrow.addEventListener('click', () => { const t = document.getElementById(arrow.dataset.target); if (!t) return; const w = t.querySelector('.aoud-track-item')?.offsetWidth || 280; t.scrollBy({ left: (arrow.classList.contains('next') ? 1 : -1) * (w + 24), behavior: 'smooth' }); }));
+    document.querySelectorAll('.aoud-carousel-arrow').forEach(arrow => arrow.addEventListener('click', () => { const t = document.getElementById(arrow.dataset.target); if (!t) return; const w = t.querySelector('.aoud-track-item, .mkb-cat-showcase-card')?.offsetWidth || 280; t.scrollBy({ left: (arrow.classList.contains('next') ? 1 : -1) * (w + 24), behavior: 'smooth' }); }));
 
     let currentQvProductId = null, currentQvSize = 'Medium';
     document.querySelectorAll('.js-quickview-btn').forEach(btn => {
@@ -381,17 +381,42 @@ document.addEventListener('DOMContentLoaded', () => {
 // Interactive 5-Star Review Picker on Product Pages
 document.addEventListener('DOMContentLoaded', () => {
     const picker = document.getElementById('starPicker');
-    if (!picker) return;
-    const input = document.getElementById('reviewRatingInput');
-    const label = document.getElementById('starPickerLabel');
-    const labels = { 1: '1 / 5 Poor', 2: '2 / 5 Fair', 3: '3 / 5 Good', 4: '4 / 5 Very Good', 5: '5 / 5 Excellent' };
-    const btns = picker.querySelectorAll('.mkb-star-pick-btn');
-    btns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const val = parseInt(btn.dataset.val, 10) || 5;
-            if (input) input.value = val;
-            if (label) label.textContent = labels[val] || `${val} / 5`;
-            btns.forEach(b => b.classList.toggle('active', parseInt(b.dataset.val, 10) <= val));
+    if (picker) {
+        const input = document.getElementById('reviewRatingInput');
+        const label = document.getElementById('starPickerLabel');
+        const labels = { 1: '1 / 5 Poor', 2: '2 / 5 Fair', 3: '3 / 5 Good', 4: '4 / 5 Very Good', 5: '5 / 5 Excellent' };
+        const btns = picker.querySelectorAll('.mkb-star-pick-btn');
+        btns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const val = parseInt(btn.dataset.val, 10) || 5;
+                if (input) input.value = val;
+                if (label) label.textContent = labels[val] || `${val} / 5`;
+                btns.forEach(b => b.classList.toggle('active', parseInt(b.dataset.val, 10) <= val));
+            });
         });
-    });
+    }
+
+    // Dynamic Homepage "Shop By Category" Interactive Filter Pills
+    const homeCatGrid = document.getElementById('homeCatShowcaseGrid');
+    const filterButtons = document.querySelectorAll('.js-home-cat-filter');
+    if (homeCatGrid && filterButtons.length) {
+        const cards = Array.from(homeCatGrid.querySelectorAll('.mkb-cat-showcase-card'));
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.filter || 'all';
+                filterButtons.forEach(b => b.classList.toggle('active', b === btn));
+                homeCatGrid.classList.toggle('is-filtering', mode !== 'all');
+                cards.forEach(card => {
+                    const isFeatured = card.dataset.featured === '1';
+                    const isMto = card.dataset.mto === '1';
+                    const visible =
+                        mode === 'all' ||
+                        (mode === 'featured' && isFeatured) ||
+                        (mode === 'mto' && isMto) ||
+                        (mode === 'rts' && !isMto);
+                    card.classList.toggle('is-hidden-by-filter', !visible);
+                });
+            });
+        });
+    }
 });

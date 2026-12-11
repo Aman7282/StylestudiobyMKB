@@ -232,6 +232,14 @@ function renderLayout({ title, metaTitle, description, keywords, robots = 'index
   <meta name="keywords" content="${esc(fullKeys)}">
   <meta name="author" content="Moomana Khan Baloch — StyleStudioByMKB">
   <meta name="robots" content="${esc(robots)}">
+  <meta name="google-site-verification" content="6j9xTnW9o6NsLP9jyDwrj0cw0w8NBWHg4fw7DuyaZ1I" />
+  <!-- Google Tag Manager -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TCRWCDPP"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <link rel="canonical" href="${esc(fullCanonical)}">
   <meta property="og:site_name" content="${esc(siteName)}">
   <meta property="og:locale" content="en_US">

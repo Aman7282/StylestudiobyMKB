@@ -94,6 +94,14 @@ $globalGraph = [
     <meta name="keywords" content="<?php echo htmlspecialchars($metaKeywords); ?>">
     <meta name="author" content="Moomana Khan Baloch — StyleStudioByMKB">
     <meta name="robots" content="<?php echo htmlspecialchars($metaRobots); ?>">
+    <meta name="google-site-verification" content="6j9xTnW9o6NsLP9jyDwrj0cw0w8NBWHg4fw7DuyaZ1I" />
+    <!-- Google Tag Manager -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TCRWCDPP"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
     <link rel="canonical" href="<?php echo htmlspecialchars($canonicalUrl); ?>">
     <meta property="og:site_name" content="<?php echo htmlspecialchars($siteName); ?>">
     <meta property="og:locale" content="en_US">

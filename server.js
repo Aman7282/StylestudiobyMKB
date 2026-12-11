@@ -7,7 +7,8 @@ const crypto = require('crypto');
 
 const {
   loadStore, saveStore, hashPassword, slugify, normalizeWaPhone,
-  getEffectivePrice, formatPrice, getCategoriesWithCounts, getHomeCategories, nextId
+  getEffectivePrice, formatPrice, getCategoriesWithCounts, getHomeCategories,
+  sanitizeLocalAssetPath, sanitizeVideoUrl, nextId
 } = require('./src/store');
 const {
   esc, asset, renderStars, renderSizeChartTables, renderWhatsAppCards, renderProductCard, renderLayout
@@ -19,11 +20,101 @@ const {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const COOKIE_SECRET = process.env.COOKIE_SECRET || 'stylestudiobymkb_secret_2026';
+const bootStore = loadStore();
+if (!bootStore.cookie_secret) {
+  bootStore.cookie_secret = crypto.randomBytes(32).toString('hex');
+  saveStore();
+}
+const COOKIE_SECRET = process.env.COOKIE_SECRET || bootStore.cookie_secret;
 
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser(COOKIE_SECRET));
+
+// HTTP Security Headers across all storefront & admin responses
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('X-XSS-Protection', '0');
+  if (req.path.startsWith('/admin')) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
+  }
+  next();
+});
+
+function isHttpsReq(req) {
+  return Boolean(req.secure || (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https');
+}
+
+function getCookieOpts(req, maxAge) {
+  return { signed: true, httpOnly: true, sameSite: 'lax', secure: isHttpsReq(req), maxAge };
+}
+
+function isValidImageFile(filePath) {
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(12);
+    const bytes = fs.readSync(fd, buf, 0, 12, 0);
+    fs.closeSync(fd);
+    if (bytes < 4) return false;
+    const isJpeg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+    const isGif = buf.slice(0, 4).toString('ascii') === 'GIF8';
+    const isWebp = bytes >= 12 && buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP';
+    return isJpeg || isPng || isGif || isWebp;
+  } catch (e) {
+    return false;
+  }
+}
+
+function verifyUploadedImage(file) {
+  if (!file || !file.path) return false;
+  if (isValidImageFile(file.path)) return true;
+  try { fs.unlinkSync(file.path); } catch (e) {}
+  return false;
+}
+
+const loginFailures = new Map();
+function isLoginRateLimited(ip) {
+  const now = Date.now();
+  const list = (loginFailures.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
+  if (list.length) loginFailures.set(ip, list); else loginFailures.delete(ip);
+  return list.length >= 5;
+}
+function recordLoginFailure(ip) {
+  const now = Date.now();
+  const list = (loginFailures.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
+  list.push(now);
+  loginFailures.set(ip, list);
+}
+
+function getAdminCsrf(req, res) {
+  let tok = req.signedCookies.mkb_csrf;
+  if (!tok || typeof tok !== 'string') {
+    tok = crypto.randomBytes(24).toString('hex');
+    res.cookie('mkb_csrf', tok, getCookieOpts(req, 1000 * 60 * 60 * 8));
+  }
+  return tok;
+}
+
+function verifyAdminCsrf(req) {
+  const cookieTok = String(req.signedCookies.mkb_csrf || '');
+  const formTok = String((req.body && req.body._csrf) || req.get('x-csrf-token') || '');
+  if (!cookieTok || !formTok || cookieTok.length !== formTok.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(cookieTok), Buffer.from(formTok));
+}
+
+function safeHashEqual(a, b) {
+  const s1 = String(a || '');
+  const s2 = String(b || '');
+  if (!s1 || s1.length !== s2.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(s1), Buffer.from(s2));
+}
 
 // Static assets & uploads
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
@@ -1226,17 +1317,17 @@ app.all(['/api/cart', '/api/cart.php'], cartFormParser.none(), (req, res) => {
     const id = Number(req.body.productId || req.body.product_id || 0);
     const p = store.products.find(x => x.id === id && x.status === 'active');
     if (!p) return res.json({ success: false, message: 'Product not found.' });
-    const size = String(req.body.size || 'Medium').trim();
-    const qty = Math.max(1, Number(req.body.quantity || 1));
-    const custom = String(req.body.customMeasurements || '').trim();
+    const size = String(req.body.size || 'Medium').trim().slice(0, 40) || 'Medium';
+    const qty = Math.max(1, Math.min(50, Number(req.body.quantity || 1)));
+    const custom = String(req.body.customMeasurements || '').trim().slice(0, 1000);
     const key = custom ? `${id}_${size}_${crypto.createHash('md5').update(custom).digest('hex').slice(0, 8)}` : `${id}_${size}`;
-    if (cart[key]) cart[key].quantity += qty;
+    if (cart[key]) cart[key].quantity = Math.min(50, cart[key].quantity + qty);
     else cart[key] = { cartKey: key, productId: id, title: p.title, sku: p.sku, image: asset(p.main_image), url: `/product/${id}`, size, customMeasurements: custom, price: getEffectivePrice(p), quantity: qty };
     return res.json(buildCartJson(cart, store, `${p.title} added to your shopping bag!`));
   }
   if (action === 'update') {
     const k = req.body.cartKey;
-    const q = Number(req.body.quantity || 0);
+    const q = Math.min(50, Number(req.body.quantity || 0));
     if (cart[k]) { if (q <= 0) delete cart[k]; else cart[k].quantity = q; }
     return res.json(buildCartJson(cart, store, 'Shopping bag updated.'));
   }
@@ -1267,34 +1358,52 @@ app.all(['/api/cart', '/api/cart.php'], cartFormParser.none(), (req, res) => {
 
 app.get(['/admin/login', '/admin/login.php'], (req, res) => {
   if (req.signedCookies.mkb_admin === 'ok') return res.redirect('/admin');
-  res.send(renderAdminLogin());
+  const csrf = getAdminCsrf(req, res);
+  res.send(renderAdminLogin('', csrf));
 });
 
 app.post(['/admin/login', '/admin/login.php'], (req, res) => {
+  const csrf = getAdminCsrf(req, res);
+  const ip = req.ip || 'unknown';
+  if (!verifyAdminCsrf(req)) {
+    return res.send(renderAdminLogin('Security token expired. Please refresh and try again.', csrf));
+  }
+  if (isLoginRateLimited(ip)) {
+    return res.send(renderAdminLogin('Too many failed sign-in attempts. Please wait 10 minutes before trying again.', csrf));
+  }
   const store = loadStore();
   const user = String(req.body.username || '').trim();
   const pass = String(req.body.password || '');
-  const admin = store.admins.find(a => a.username === user && a.password_hash === hashPassword(pass));
-  if (!admin) return res.send(renderAdminLogin('Invalid username or password.'));
-  res.cookie('mkb_admin', 'ok', { signed: true, httpOnly: true, maxAge: 1000 * 60 * 60 * 8 });
+  const enteredHash = hashPassword(pass);
+  const admin = store.admins.find(a => a.username === user && safeHashEqual(a.password_hash, enteredHash));
+  if (!admin) {
+    recordLoginFailure(ip);
+    return res.send(renderAdminLogin('Invalid username or password.', csrf));
+  }
+  loginFailures.delete(ip);
+  res.cookie('mkb_admin', 'ok', getCookieOpts(req, 1000 * 60 * 60 * 8));
+  res.cookie('mkb_csrf', crypto.randomBytes(24).toString('hex'), getCookieOpts(req, 1000 * 60 * 60 * 8));
   res.redirect('/admin');
 });
 
 app.get(['/admin/logout', '/admin/logout.php'], (_req, res) => {
   res.clearCookie('mkb_admin');
+  res.clearCookie('mkb_csrf');
   res.redirect('/admin/login');
 });
 
-app.get(['/admin', '/admin/index.php'], requireAdmin, (_req, res) => {
+app.get(['/admin', '/admin/index.php'], requireAdmin, (req, res) => {
   const store = loadStore();
-  res.send(renderAdminLayout({ title: 'Store Overview & Dashboard', active: 'dashboard', store, content: renderDashboard(store) }));
+  const csrf = getAdminCsrf(req, res);
+  res.send(renderAdminLayout({ title: 'Store Overview & Dashboard', active: 'dashboard', store, csrfToken: csrf, content: renderDashboard(store) }));
 });
 
 app.get(['/admin/products', '/admin/products.php'], requireAdmin, (req, res) => {
   const store = loadStore();
+  const csrf = getAdminCsrf(req, res);
   const editProd = req.query.edit ? store.products.find(p => p.id === Number(req.query.edit)) : null;
   const showForm = req.query.action === 'new' || Boolean(editProd);
-  res.send(renderAdminLayout({ title: 'Products & Catalog Management', active: 'products', store, flash: req.query.msg, content: renderProductsAdmin(store, editProd, showForm) }));
+  res.send(renderAdminLayout({ title: 'Products & Catalog Management', active: 'products', store, flash: req.query.msg, errorFlash: req.query.err, csrfToken: csrf, content: renderProductsAdmin(store, editProd, showForm, csrf) }));
 });
 
 app.post('/admin/products/save', requireAdmin, productMediaUpload.fields([
@@ -1302,6 +1411,9 @@ app.post('/admin/products/save', requireAdmin, productMediaUpload.fields([
   { name: 'gallery_images', maxCount: 10 },
   { name: 'product_video', maxCount: 1 }
 ]), (req, res) => {
+  if (!verifyAdminCsrf(req)) {
+    return res.redirect('/admin/products?err=' + encodeURIComponent('Security token expired. Please refresh and try again.'));
+  }
   const store = loadStore();
   const b = req.body;
   const files = req.files || {};
@@ -1316,19 +1428,27 @@ app.post('/admin/products/save', requireAdmin, productMediaUpload.fields([
     if (q && a) faqs.push({ question: q, answer: a });
   }
   const mainFile = files.main_image && files.main_image[0];
-  const mainImg = mainFile ? ('uploads/products/' + mainFile.filename) : (b.existing_main_image || 'uploads/products/mkb-formal-lilac-1.jpg');
+  const validMainUpload = verifyUploadedImage(mainFile);
+  const libMainSafe = sanitizeLocalAssetPath(b.library_main_image);
+  const existingSafe = sanitizeLocalAssetPath(b.existing_main_image) || 'uploads/products/mkb-formal-lilac-1.jpg';
+  const mainImg = validMainUpload ? ('uploads/products/' + mainFile.filename) : (libMainSafe || existingSafe);
 
-  // Gallery images: preserve existing (minus checked removals) + append newly uploaded gallery files
+  // Gallery images: preserve existing (minus checked removals) + chosen website library photos + newly uploaded gallery files
   const removeList = new Set(Array.isArray(b.remove_gallery) ? b.remove_gallery : (b.remove_gallery ? [b.remove_gallery] : []));
   const prevGallery = existing && Array.isArray(existing.gallery_images) ? existing.gallery_images.filter(g => !removeList.has(g)) : [];
-  const uploadedGallery = (files.gallery_images || []).map(f => 'uploads/products/' + f.filename);
-  const galleryImages = Array.from(new Set([mainImg, ...prevGallery, ...uploadedGallery]));
+  const rawLibGal = Array.isArray(b.library_gallery) ? b.library_gallery : (b.library_gallery ? [b.library_gallery] : []);
+  const libraryGallery = rawLibGal.map(sanitizeLocalAssetPath).filter(Boolean);
+  const uploadedGallery = (files.gallery_images || []).filter(verifyUploadedImage).map(f => 'uploads/products/' + f.filename);
+  const galleryImages = Array.from(new Set([mainImg, ...prevGallery, ...libraryGallery, ...uploadedGallery]));
 
-  // Product video: uploaded video > pasted URL > existing (unless remove_video checked)
+  // Product video: uploaded video > pasted safe URL > existing (unless remove_video checked)
   const videoFile = files.product_video && files.product_video[0];
   let videoUrl = existing ? (existing.video_url || '') : '';
   if (b.remove_video) videoUrl = '';
-  if (String(b.video_url || '').trim()) videoUrl = String(b.video_url).trim();
+  if (String(b.video_url || '').trim()) {
+    const safeV = sanitizeVideoUrl(b.video_url);
+    if (safeV) videoUrl = safeV;
+  }
   if (videoFile) videoUrl = 'uploads/videos/' + videoFile.filename;
 
   const price = Number(b.price || 0);
@@ -1366,6 +1486,7 @@ app.post('/admin/products/save', requireAdmin, productMediaUpload.fields([
 });
 
 app.post('/admin/products/delete/:id', requireAdmin, (req, res) => {
+  if (!verifyAdminCsrf(req)) return res.redirect('/admin/products?err=' + encodeURIComponent('Security token expired.'));
   const store = loadStore();
   store.products = store.products.filter(p => p.id !== Number(req.params.id));
   saveStore();
@@ -1374,11 +1495,13 @@ app.post('/admin/products/delete/:id', requireAdmin, (req, res) => {
 
 app.get(['/admin/orders', '/admin/orders.php'], requireAdmin, (req, res) => {
   const store = loadStore();
+  const csrf = getAdminCsrf(req, res);
   const viewOrd = req.query.view ? store.orders.find(o => o.id === Number(req.query.view)) : null;
-  res.send(renderAdminLayout({ title: 'Order Management', active: 'orders', store, flash: req.query.msg, content: renderOrdersAdmin(store, viewOrd) }));
+  res.send(renderAdminLayout({ title: 'Order Management', active: 'orders', store, flash: req.query.msg, errorFlash: req.query.err, csrfToken: csrf, content: renderOrdersAdmin(store, viewOrd, csrf) }));
 });
 
 app.post('/admin/orders/update/:id', requireAdmin, (req, res) => {
+  if (!verifyAdminCsrf(req)) return res.redirect('/admin/orders?err=' + encodeURIComponent('Security token expired.'));
   const store = loadStore();
   const ord = store.orders.find(o => o.id === Number(req.params.id));
   if (ord) {
@@ -1392,11 +1515,13 @@ app.post('/admin/orders/update/:id', requireAdmin, (req, res) => {
 
 app.get(['/admin/custom-orders', '/admin/custom-orders.php'], requireAdmin, (req, res) => {
   const store = loadStore();
+  const csrf = getAdminCsrf(req, res);
   const viewCo = req.query.view ? store.custom_orders.find(c => c.id === Number(req.query.view)) : null;
-  res.send(renderAdminLayout({ title: 'Custom / Bespoke Orders', active: 'custom', store, flash: req.query.msg, content: renderCustomOrdersAdmin(store, viewCo) }));
+  res.send(renderAdminLayout({ title: 'Custom / Bespoke Orders', active: 'custom', store, flash: req.query.msg, errorFlash: req.query.err, csrfToken: csrf, content: renderCustomOrdersAdmin(store, viewCo, csrf) }));
 });
 
 app.post('/admin/custom-orders/update/:id', requireAdmin, (req, res) => {
+  if (!verifyAdminCsrf(req)) return res.redirect('/admin/custom-orders?err=' + encodeURIComponent('Security token expired.'));
   const store = loadStore();
   const co = store.custom_orders.find(c => c.id === Number(req.params.id));
   if (co) {
@@ -1412,11 +1537,13 @@ const categoryUpload = createUploader('categories');
 
 app.get(['/admin/settings', '/admin/settings.php'], requireAdmin, (req, res) => {
   const store = loadStore();
+  const csrf = getAdminCsrf(req, res);
   const editCat = req.query.edit_cat ? store.categories.find(c => c.id === Number(req.query.edit_cat)) || null : null;
-  res.send(renderAdminLayout({ title: 'Categories & Store Settings', active: 'settings', store, flash: req.query.msg, content: renderSettingsAdmin(store, editCat) }));
+  res.send(renderAdminLayout({ title: 'Categories & Store Settings', active: 'settings', store, flash: req.query.msg, errorFlash: req.query.err, csrfToken: csrf, content: renderSettingsAdmin(store, editCat, csrf) }));
 });
 
 app.post('/admin/settings/save', requireAdmin, (req, res) => {
+  if (!verifyAdminCsrf(req)) return res.redirect('/admin/settings?err=' + encodeURIComponent('Security token expired.'));
   const store = loadStore();
   ['site_name', 'shipping_fee', 'whatsapp_1', 'whatsapp_1_label', 'phone', 'hero_title', 'address'].forEach(k => {
     if (req.body[k] !== undefined) store.settings[k] = String(req.body[k]).trim();
@@ -1426,6 +1553,7 @@ app.post('/admin/settings/save', requireAdmin, (req, res) => {
 });
 
 app.post('/admin/settings/save-cat-section', requireAdmin, (req, res) => {
+  if (!verifyAdminCsrf(req)) return res.redirect('/admin/settings?err=' + encodeURIComponent('Security token expired.'));
   const store = loadStore();
   const layout = ['mosaic', 'grid', 'carousel'].includes(req.body.cat_section_layout) ? req.body.cat_section_layout : 'mosaic';
   store.settings.cat_section_eyebrow = String(req.body.cat_section_eyebrow || '').trim();
@@ -1439,11 +1567,12 @@ app.post('/admin/settings/save-cat-section', requireAdmin, (req, res) => {
 });
 
 app.post('/admin/settings/save-category', requireAdmin, categoryUpload.single('cat_image'), (req, res) => {
+  if (!verifyAdminCsrf(req)) return res.redirect('/admin/settings?err=' + encodeURIComponent('Security token expired.'));
   const store = loadStore();
   const catId = Number(req.body.cat_id || 0);
   const name = String(req.body.name || '').trim();
   if (!name) {
-    return res.redirect('/admin/settings?msg=' + encodeURIComponent('Category name is required.'));
+    return res.redirect('/admin/settings?err=' + encodeURIComponent('Category name is required.'));
   }
   const subtitle = String(req.body.subtitle || '').trim();
   const buttonText = String(req.body.button_text || 'Shop Now').trim() || 'Shop Now';
@@ -1451,7 +1580,10 @@ app.post('/admin/settings/save-category', requireAdmin, categoryUpload.single('c
   const showOnHome = Boolean(req.body.show_on_home);
   const isFeatured = Boolean(req.body.is_featured);
   const isMto = Boolean(req.body.is_made_to_order);
-  const uploadedImg = req.file ? `uploads/categories/${req.file.filename}` : null;
+  const validCatUpload = verifyUploadedImage(req.file);
+  const uploadedImg = validCatUpload ? `uploads/categories/${req.file.filename}` : null;
+  const libCatImg = sanitizeLocalAssetPath(req.body.cat_library_image);
+  const chosenImg = uploadedImg || libCatImg;
 
   if (catId > 0) {
     const existing = store.categories.find(c => c.id === catId);
@@ -1463,7 +1595,7 @@ app.post('/admin/settings/save-category', requireAdmin, categoryUpload.single('c
       existing.show_on_home = showOnHome;
       existing.is_featured = isFeatured;
       existing.is_made_to_order = isMto;
-      if (uploadedImg) existing.image = uploadedImg;
+      if (chosenImg) existing.image = chosenImg;
       saveStore();
       return res.redirect('/admin/settings?msg=' + encodeURIComponent(`Category "${name}" updated.`));
     }
@@ -1477,7 +1609,7 @@ app.post('/admin/settings/save-category', requireAdmin, categoryUpload.single('c
     slug,
     subtitle,
     button_text: buttonText,
-    image: uploadedImg || 'uploads/products/mkb-formal-lilac-1.jpg',
+    image: chosenImg || 'uploads/products/mkb-formal-lilac-1.jpg',
     is_featured: isFeatured,
     is_made_to_order: isMto,
     show_on_home: showOnHome,
@@ -1488,6 +1620,7 @@ app.post('/admin/settings/save-category', requireAdmin, categoryUpload.single('c
 });
 
 app.post('/admin/settings/add-category', requireAdmin, (req, res) => {
+  if (!verifyAdminCsrf(req)) return res.redirect('/admin/settings?err=' + encodeURIComponent('Security token expired.'));
   const store = loadStore();
   const name = String(req.body.name || '').trim();
   if (name) {
@@ -1505,10 +1638,33 @@ app.post('/admin/settings/add-category', requireAdmin, (req, res) => {
 });
 
 app.post('/admin/settings/delete-category/:id', requireAdmin, (req, res) => {
+  if (!verifyAdminCsrf(req)) return res.redirect('/admin/settings?err=' + encodeURIComponent('Security token expired.'));
   const store = loadStore();
   store.categories = store.categories.filter(c => c.id !== Number(req.params.id));
   saveStore();
   res.redirect('/admin/settings?msg=' + encodeURIComponent('Category deleted.'));
+});
+
+app.post('/admin/settings/change-password', requireAdmin, (req, res) => {
+  if (!verifyAdminCsrf(req)) return res.redirect('/admin/settings?err=' + encodeURIComponent('Security token expired.'));
+  const store = loadStore();
+  const curPass = String(req.body.current_password || '');
+  const newPass = String(req.body.new_password || '');
+  const confPass = String(req.body.confirm_password || '');
+  const admin = store.admins[0];
+  if (!admin || !safeHashEqual(admin.password_hash, hashPassword(curPass))) {
+    return res.redirect('/admin/settings?err=' + encodeURIComponent('Current admin password is incorrect.'));
+  }
+  if (newPass.length < 8) {
+    return res.redirect('/admin/settings?err=' + encodeURIComponent('New password must be at least 8 characters long.'));
+  }
+  if (newPass !== confPass) {
+    return res.redirect('/admin/settings?err=' + encodeURIComponent('New password and confirmation do not match.'));
+  }
+  admin.password_hash = hashPassword(newPass);
+  saveStore();
+  res.cookie('mkb_csrf', crypto.randomBytes(24).toString('hex'), getCookieOpts(req, 1000 * 60 * 60 * 8));
+  res.redirect('/admin/settings?msg=' + encodeURIComponent('Admin password updated securely.'));
 });
 
 app.use((err, _req, res, next) => {

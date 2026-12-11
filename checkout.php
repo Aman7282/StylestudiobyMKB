@@ -12,7 +12,9 @@ $orderItemsPlaced = [];
 $errorMsg = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place_order'])) {
-    if (empty($cartItems)) {
+    if (!verifyCsrf()) {
+        $errorMsg = 'Security token expired. Please refresh and try placing your order again.';
+    } elseif (empty($cartItems)) {
         $errorMsg = 'Your shopping bag is empty.';
     } else {
         $name = trim($_POST['customer_name'] ?? '');
@@ -107,6 +109,7 @@ require_once __DIR__ . '/includes/header.php';
         <?php else: ?>
             <?php if ($errorMsg): ?><div class="aoud-alert-error"><?php echo htmlspecialchars($errorMsg); ?></div><?php endif; ?>
             <form method="POST" action="<?php echo assetUrl('checkout.php'); ?>" class="aoud-checkout-grid">
+                <?php echo csrfField(); ?>
                 <div class="aoud-checkout-form-col">
                     <h3>Billing &amp; Shipping Information</h3>
                     <div class="aoud-form-row">

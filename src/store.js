@@ -4,6 +4,7 @@ const crypto = require('crypto');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'store.json');
+const ROOT_DIR = path.join(__dirname, '..');
 const CATALOG_VERSION = 7;
 
 function hashPassword(pwd) {
@@ -438,6 +439,59 @@ function nextId(list) {
   return list.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
 }
 
+function sanitizeLocalAssetPath(rawPath) {
+  const clean = String(rawPath || '').replace(/\\/g, '/').split('?')[0].trim().replace(/^\/+/, '');
+  if (!clean || clean.includes('..') || clean.includes('\0')) return null;
+  if (!/^(uploads\/[a-z0-9_-]+\/|assets\/images\/)/i.test(clean)) return null;
+  if (!/\.(jpg|jpeg|png|webp|gif)$/i.test(clean)) return null;
+  try {
+    const resolved = path.resolve(ROOT_DIR, clean);
+    const uploadsRoot = path.resolve(ROOT_DIR, 'uploads');
+    const assetsRoot = path.resolve(ROOT_DIR, 'assets', 'images');
+    if (!resolved.startsWith(uploadsRoot + path.sep) && !resolved.startsWith(assetsRoot + path.sep)) return null;
+    if (fs.statSync(resolved).isFile()) return clean;
+  } catch (e) {}
+  return null;
+}
+
+function sanitizeVideoUrl(rawUrl) {
+  const u = String(rawUrl || '').trim();
+  if (!u) return '';
+  if (/^https?:\/\//i.test(u)) return u;
+  const clean = u.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (!clean.includes('..') && /^uploads\/videos\/[a-z0-9._-]+\.(mp4|webm|mov|m4v|ogg)$/i.test(clean)) return clean;
+  return '';
+}
+
+function getWebsiteMediaLibrary() {
+  const folders = [
+    ['products', 'Products'],
+    ['banners', 'Banners'],
+    ['categories', 'Categories'],
+    ['custom-orders', 'Custom Orders']
+  ];
+  const items = [];
+  for (const [folder, label] of folders) {
+    const dir = path.join(ROOT_DIR, 'uploads', folder);
+    if (!fs.existsSync(dir)) continue;
+    let names = [];
+    try { names = fs.readdirSync(dir); } catch (e) { continue; }
+    for (const name of names) {
+      if (!name || name.startsWith('.')) continue;
+      if (!/\.(jpg|jpeg|png|webp|gif)$/i.test(name)) continue;
+      const full = path.join(dir, name);
+      try {
+        const st = fs.statSync(full);
+        if (!st.isFile()) continue;
+        const rel = `uploads/${folder}/${name}`;
+        items.push({ path: rel, url: '/' + rel, name, folder, label, mtime: st.mtimeMs || 0 });
+      } catch (e) {}
+    }
+  }
+  items.sort((a, b) => b.mtime - a.mtime);
+  return items;
+}
+
 module.exports = {
   loadStore,
   saveStore,
@@ -448,5 +502,8 @@ module.exports = {
   formatPrice,
   getCategoriesWithCounts,
   getHomeCategories,
+  sanitizeLocalAssetPath,
+  sanitizeVideoUrl,
+  getWebsiteMediaLibrary,
   nextId
 };

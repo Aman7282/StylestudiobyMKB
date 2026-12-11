@@ -3,8 +3,11 @@ $pageTitle = 'Products & Catalog Management';
 require_once __DIR__ . '/includes/admin-header.php';
 
 $msg = '';
+$errMsg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['save_product'])) {
+    if (!verifyCsrf()) {
+        $errMsg = 'Security token mismatch. Please refresh the page and try again.';
+    } elseif (isset($_POST['save_product'])) {
         $id = (int)($_POST['id'] ?? 0);
         $title = trim($_POST['title'] ?? '');
         $slug = slugify($title);
@@ -39,13 +42,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $faqsJson = json_encode($faqs, JSON_UNESCAPED_UNICODE);
 
-        $mainImg = trim($_POST['existing_main_image'] ?? 'uploads/products/mkb-formal-lilac-1.jpg');
+        // Main photo priority: newly uploaded file > chosen website library photo > existing photo
+        $existingSafe = sanitizeLocalAssetPath($_POST['existing_main_image'] ?? '') ?: 'uploads/products/mkb-formal-lilac-1.jpg';
+        $libMainSafe = sanitizeLocalAssetPath($_POST['library_main_image'] ?? '');
+        $mainImg = $libMainSafe ?: $existingSafe;
         if (!empty($_FILES['main_image']['tmp_name'])) {
             $up = handleImageUpload($_FILES['main_image'], 'products');
             if ($up) $mainImg = $up;
         }
 
-        // Preserve existing gallery images (minus removed ones) + append newly uploaded gallery photos
+        // Preserve existing gallery images (minus removed ones) + append chosen website library photos + newly uploaded gallery photos
         $existingGallery = [];
         if ($id > 0) {
             $gSt = $pdo->prepare("SELECT gallery_images, video_url FROM products WHERE id = ?");
@@ -66,8 +72,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }));
         array_unshift($galleryList, $mainImg);
 
+        if (!empty($_POST['library_gallery']) && is_array($_POST['library_gallery'])) {
+            foreach ($_POST['library_gallery'] as $libPath) {
+                $safeG = sanitizeLocalAssetPath((string)$libPath);
+                if ($safeG) $galleryList[] = $safeG;
+            }
+        }
+
         if (!empty($_FILES['gallery_images']['name']) && is_array($_FILES['gallery_images']['name'])) {
-            $cnt = count($_FILES['gallery_images']['name']);
+            $cnt = min(15, count($_FILES['gallery_images']['name']));
             for ($i = 0; $i < $cnt; $i++) {
                 if (!empty($_FILES['gallery_images']['tmp_name'][$i])) {
                     $oneFile = [
@@ -84,9 +97,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $galleryJson = json_encode(array_values(array_unique($galleryList)));
 
-        // Product video: uploaded file > pasted URL > existing (unless remove_video checked)
+        // Product video: uploaded file > pasted safe URL > existing (unless remove_video checked)
         if (!empty($_POST['remove_video'])) $videoUrl = '';
-        if (!empty(trim($_POST['video_url'] ?? ''))) $videoUrl = trim($_POST['video_url']);
+        if (!empty(trim($_POST['video_url'] ?? ''))) {
+            $safeV = sanitizeVideoUrl($_POST['video_url']);
+            if ($safeV !== '') $videoUrl = $safeV;
+        }
         if (!empty($_FILES['product_video']['tmp_name'])) {
             $upV = handleVideoUpload($_FILES['product_video'], 'videos');
             if ($upV) $videoUrl = $upV;
@@ -122,15 +138,18 @@ if (!empty($_GET['edit'])) {
 $showForm = (isset($_GET['action']) && $_GET['action'] === 'new') || $editProd;
 $products = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id ORDER BY p.id DESC")->fetchAll();
 ?>
+<?php if ($errMsg): ?><div class="admin-alert error"><?php echo htmlspecialchars($errMsg); ?></div><?php endif; ?>
 <?php if ($msg): ?><div class="admin-alert success"><?php echo htmlspecialchars($msg); ?></div><?php endif; ?>
 
 <?php if ($showForm): ?>
 <div class="admin-card mb-25">
     <div class="admin-card-header"><h2><?php echo $editProd ? 'Edit Product & FAQs' : 'Add New Product'; ?></h2><a href="<?php echo assetUrl('admin/products.php'); ?>" class="admin-btn admin-btn-outline admin-btn-sm">&larr; Back to List</a></div>
     <form method="POST" enctype="multipart/form-data">
+        <?php echo csrfField(); ?>
         <input type="hidden" name="save_product" value="1">
         <input type="hidden" name="id" value="<?php echo (int)($editProd['id'] ?? 0); ?>">
         <input type="hidden" name="existing_main_image" value="<?php echo htmlspecialchars($editProd['main_image'] ?? 'uploads/products/mkb-formal-lilac-1.jpg'); ?>">
+        <input type="hidden" name="library_main_image" id="libraryMainImgInput" value="">
         <div class="admin-form-grid-2">
             <div>
                 <div class="admin-form-group"><label>Product Title *</label><input type="text" name="title" required value="<?php echo htmlspecialchars($editProd['title'] ?? ''); ?>" placeholder="e.g. Royal Rose Tissue Formal"></div>
@@ -188,8 +207,21 @@ $products = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEF
             <div>
                 <div class="admin-upload-box mb-25">
                     <span class="upload-box-label">Main Product Photo</span>
-                    <?php if (!empty($editProd['main_image'])): ?><div class="image-preview-area"><img src="<?php echo htmlspecialchars(assetUrl($editProd['main_image'])); ?>" alt=""></div><?php endif; ?>
-                    <input type="file" name="main_image" accept="image/*">
+                    <div class="image-preview-area">
+                        <img id="mainImgPreview" src="<?php echo htmlspecialchars(assetUrl($editProd['main_image'] ?? 'uploads/products/mkb-formal-lilac-1.jpg')); ?>" alt="" style="<?php echo empty($editProd['main_image']) ? 'display:none;' : ''; ?>">
+                    </div>
+                    <div id="libraryMainImgLabel"></div>
+                    <div class="mkb-lib-actions-row">
+                        <button type="button" class="admin-btn admin-btn-outline admin-btn-sm js-open-media-library"
+                            data-mode="single" data-default-folder="products"
+                            data-target-input="libraryMainImgInput" data-target-preview="mainImgPreview" data-target-label="libraryMainImgLabel">
+                            <i class="las la-images"></i> Choose from Website Library
+                        </button>
+                    </div>
+                    <div style="margin-top:8px;">
+                        <small class="text-muted" style="display:block;margin-bottom:4px;">Or upload a new photo from your device:</small>
+                        <input type="file" name="main_image" accept="image/jpeg,image/png,image/webp,image/gif">
+                    </div>
                 </div>
                 <div class="admin-upload-box mb-25">
                     <span class="upload-box-label">Product Gallery Photos (Multiple)</span>
@@ -205,8 +237,16 @@ $products = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEF
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
-                    <input type="file" name="gallery_images[]" accept="image/*" multiple>
-                    <small class="text-muted" style="display:block;margin-top:6px;">Select multiple extra angle / detail photos.</small>
+                    <div id="libraryGallerySelectedWrap" class="mkb-lib-gallery-chips"></div>
+                    <div class="mkb-lib-actions-row" style="margin-bottom:8px;">
+                        <button type="button" class="admin-btn admin-btn-outline admin-btn-sm js-open-media-library"
+                            data-mode="multi" data-default-folder="products"
+                            data-gallery-list="libraryGallerySelectedWrap" data-gallery-field="library_gallery[]">
+                            <i class="las la-images"></i> + Add from Website Library
+                        </button>
+                    </div>
+                    <input type="file" name="gallery_images[]" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                    <small class="text-muted" style="display:block;margin-top:6px;">Select photos from Website Media Library or upload multiple extra angle / detail photos.</small>
                 </div>
                 <div class="admin-upload-box mb-25">
                     <span class="upload-box-label"><i class="las la-video"></i> Product Video (Gallery Option)</span>
@@ -308,7 +348,7 @@ $products = $pdo->query("SELECT p.*, c.name AS category_name FROM products p LEF
                         <td>
                             <div class="table-action-btns">
                                 <a href="<?php echo assetUrl('admin/products.php?edit=' . (int)$p['id']); ?>" class="admin-btn admin-btn-sm admin-btn-outline">Edit</a>
-                                <form method="POST" onsubmit="return confirm('Delete product?');"><input type="hidden" name="delete_id" value="<?php echo (int)$p['id']; ?>"><button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button></form>
+                                <form method="POST" onsubmit="return confirm('Delete product?');"><?php echo csrfField(); ?><input type="hidden" name="delete_id" value="<?php echo (int)$p['id']; ?>"><button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button></form>
                             </div>
                         </td>
                     </tr>

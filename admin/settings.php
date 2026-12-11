@@ -3,8 +3,11 @@ $pageTitle = 'Categories, Boutique WhatsApp & Settings';
 require_once __DIR__ . '/includes/admin-header.php';
 
 $msg = '';
+$errMsg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['save_settings']) && is_array($_POST['settings'] ?? null)) {
+    if (!verifyCsrf()) {
+        $errMsg = 'Security token mismatch. Please refresh and try again.';
+    } elseif (isset($_POST['save_settings']) && is_array($_POST['settings'] ?? null)) {
         $stmt = $pdo->prepare("REPLACE INTO settings (setting_key, setting_value) VALUES (?, ?)");
         foreach ($_POST['settings'] as $k => $v) {
             $stmt->execute([$k, trim($v)]);
@@ -35,13 +38,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $showOnHome = !empty($_POST['show_on_home']) ? 1 : 0;
             $isFeatured = !empty($_POST['is_featured']) ? 1 : 0;
             $isMto = !empty($_POST['is_made_to_order']) ? 1 : 0;
+            $libCatImg = sanitizeLocalAssetPath($_POST['cat_library_image'] ?? '');
             $uploadedImage = isset($_FILES['cat_image']) ? handleImageUpload($_FILES['cat_image'], 'categories') : null;
 
             if ($catId > 0) {
                 $curStmt = $pdo->prepare("SELECT image FROM categories WHERE id = ?");
                 $curStmt->execute([$catId]);
                 $existingImg = $curStmt->fetchColumn() ?: 'uploads/products/mkb-formal-lilac-1.jpg';
-                $finalImg = $uploadedImage ?: $existingImg;
+                $finalImg = $uploadedImage ?: ($libCatImg ?: $existingImg);
                 $pdo->prepare("UPDATE categories SET name = ?, subtitle = ?, button_text = ?, image = ?, is_featured = ?, is_made_to_order = ?, show_on_home = ?, sort_order = ? WHERE id = ?")
                     ->execute([$name, $subtitle, $buttonText, $finalImg, $isFeatured, $isMto, $showOnHome, $sortOrder, $catId]);
                 $msg = 'Category "' . $name . '" updated.';
@@ -53,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ((int)$chk->fetchColumn() > 0) {
                     $slug = $baseSlug . '-' . time();
                 }
-                $finalImg = $uploadedImage ?: 'uploads/products/mkb-formal-lilac-1.jpg';
+                $finalImg = $uploadedImage ?: ($libCatImg ?: 'uploads/products/mkb-formal-lilac-1.jpg');
                 $pdo->prepare("INSERT INTO categories (name, slug, subtitle, button_text, image, is_featured, is_made_to_order, show_on_home, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
                     ->execute([$name, $slug, $subtitle, $buttonText, $finalImg, $isFeatured, $isMto, $showOnHome, $sortOrder]);
                 $msg = 'Category "' . $name . '" added.';
@@ -62,6 +66,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (isset($_POST['delete_cat_id'])) {
         $pdo->prepare("DELETE FROM categories WHERE id = ?")->execute([(int)$_POST['delete_cat_id']]);
         $msg = 'Category deleted.';
+    } elseif (isset($_POST['change_password'])) {
+        $curPass = (string)($_POST['current_password'] ?? '');
+        $newPass = (string)($_POST['new_password'] ?? '');
+        $confPass = (string)($_POST['confirm_password'] ?? '');
+        $adminId = (int)($_SESSION['mkb_admin_id'] ?? 0);
+        $aStmt = $pdo->prepare("SELECT * FROM admins WHERE id = ?");
+        $aStmt->execute([$adminId]);
+        $adm = $aStmt->fetch();
+        if (!$adm || !password_verify($curPass, $adm['password_hash'])) {
+            $errMsg = 'Current admin password is incorrect.';
+        } elseif (strlen($newPass) < 8) {
+            $errMsg = 'New password must be at least 8 characters long.';
+        } elseif ($newPass !== $confPass) {
+            $errMsg = 'New password and confirmation do not match.';
+        } else {
+            $pdo->prepare("UPDATE admins SET password_hash = ? WHERE id = ?")
+                ->execute([password_hash($newPass, PASSWORD_DEFAULT), $adminId]);
+            session_regenerate_id(true);
+            $msg = 'Admin password updated securely.';
+        }
     }
 }
 
@@ -81,12 +105,14 @@ if (!empty($_GET['edit_cat'])) {
     }
 }
 ?>
+<?php if ($errMsg): ?><div class="admin-alert error"><?php echo htmlspecialchars($errMsg); ?></div><?php endif; ?>
 <?php if ($msg): ?><div class="admin-alert success"><?php echo htmlspecialchars($msg); ?></div><?php endif; ?>
 
 <div class="admin-dashboard-grid">
     <div class="admin-card">
         <div class="admin-card-header"><h2>Store &amp; Boutique WhatsApp Assistance</h2></div>
         <form method="POST">
+            <?php echo csrfField(); ?>
             <input type="hidden" name="save_settings" value="1">
             <div class="admin-form-row-2">
                 <div class="admin-form-group"><label>Website Name</label><input type="text" name="settings[site_name]" value="<?php echo htmlspecialchars($settings['site_name'] ?? 'StyleStudioByMKB'); ?>"></div>
@@ -104,6 +130,7 @@ if (!empty($_GET['edit_cat'])) {
     <div class="admin-card">
         <div class="admin-card-header"><h2>Homepage "Shop By Category" Design</h2></div>
         <form method="POST">
+            <?php echo csrfField(); ?>
             <input type="hidden" name="save_home_cat_section" value="1">
             <div class="admin-form-group"><label>Eyebrow Label (Above Title)</label><input type="text" name="cat_section_eyebrow" value="<?php echo htmlspecialchars($settings['cat_section_eyebrow'] ?? 'CURATED BY ATELIER MKB'); ?>" placeholder="CURATED BY ATELIER MKB"></div>
             <div class="admin-form-group"><label>Section Heading (H2)</label><input type="text" name="cat_section_title" value="<?php echo htmlspecialchars($settings['cat_section_title'] ?? 'Shop By Category'); ?>" required></div>
@@ -183,6 +210,7 @@ if (!empty($_GET['edit_cat'])) {
                                 <div style="display:flex;gap:6px;align-items:center;">
                                     <a href="settings.php?edit_cat=<?php echo (int)$c['id']; ?>#catEditorCard" class="admin-btn admin-btn-sm">Edit</a>
                                     <form method="POST" onsubmit="return confirm('Delete category?');">
+                                        <?php echo csrfField(); ?>
                                         <input type="hidden" name="delete_cat_id" value="<?php echo (int)$c['id']; ?>">
                                         <button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button>
                                     </form>
@@ -199,8 +227,10 @@ if (!empty($_GET['edit_cat'])) {
                 <?php echo $editCat ? 'Edit Category: ' . htmlspecialchars($editCat['name']) : 'Add New Category'; ?>
             </h3>
             <form method="POST" enctype="multipart/form-data">
+                <?php echo csrfField(); ?>
                 <input type="hidden" name="save_category" value="1">
                 <input type="hidden" name="cat_id" value="<?php echo $editCat ? (int)$editCat['id'] : 0; ?>">
+                <input type="hidden" name="cat_library_image" id="catLibraryImgInput" value="">
                 <div class="admin-form-row-2">
                     <div class="admin-form-group"><label>Category Name *</label><input type="text" name="name" required value="<?php echo htmlspecialchars($editCat['name'] ?? ''); ?>" placeholder="e.g. Festive Wear"></div>
                     <div class="admin-form-group"><label>CTA Button Text</label><input type="text" name="button_text" value="<?php echo htmlspecialchars($editCat['button_text'] ?? 'Shop Now'); ?>" placeholder="e.g. Explore Festive"></div>
@@ -211,13 +241,18 @@ if (!empty($_GET['edit_cat'])) {
                 </div>
                 <div class="admin-form-group">
                     <label>Category Showcase Photo (Portrait 3:4 recommended)</label>
-                    <?php if ($editCat && !empty($editCat['image'])): ?>
-                        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
-                            <img src="<?php echo htmlspecialchars(assetUrl($editCat['image'])); ?>" alt="" style="width:54px;height:70px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #ddd;">
-                            <span style="font-size:12px;color:#666;">Current photo: <code><?php echo htmlspecialchars($editCat['image']); ?></code> (upload a new photo below to replace)</span>
+                    <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+                        <img id="catImgPreview" src="<?php echo ($editCat && !empty($editCat['image'])) ? htmlspecialchars(assetUrl($editCat['image'])) : ''; ?>" alt="" style="width:54px;height:70px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #ddd;<?php echo (!$editCat || empty($editCat['image'])) ? 'display:none;' : ''; ?>">
+                        <div>
+                            <div id="catLibraryImgLabel"></div>
+                            <button type="button" class="admin-btn admin-btn-outline admin-btn-sm js-open-media-library"
+                                data-mode="single" data-default-folder="all"
+                                data-target-input="catLibraryImgInput" data-target-preview="catImgPreview" data-target-label="catLibraryImgLabel">
+                                <i class="las la-images"></i> Choose from Website Library
+                            </button>
                         </div>
-                    <?php endif; ?>
-                    <input type="file" name="cat_image" accept="image/jpeg,image/png,image/webp">
+                    </div>
+                    <input type="file" name="cat_image" accept="image/jpeg,image/png,image/webp,image/gif">
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:18px;margin:12px 0 18px;">
                     <label class="admin-checkbox"><input type="checkbox" name="show_on_home" value="1" <?php echo (!$editCat || !isset($editCat['show_on_home']) || (int)$editCat['show_on_home'] === 1) ? 'checked' : ''; ?>> Show on Homepage</label>
@@ -232,6 +267,20 @@ if (!empty($_GET['edit_cat'])) {
                 </div>
             </form>
         </div>
+    </div>
+
+    <div class="admin-card" style="grid-column: 1 / -1;">
+        <div class="admin-card-header"><h2><i class="las la-shield-alt"></i> Admin Security &amp; Password</h2></div>
+        <form method="POST">
+            <?php echo csrfField(); ?>
+            <input type="hidden" name="change_password" value="1">
+            <div class="admin-form-row-3">
+                <div class="admin-form-group"><label>Current Password *</label><input type="password" name="current_password" required autocomplete="current-password"></div>
+                <div class="admin-form-group"><label>New Password (Min 8 chars) *</label><input type="password" name="new_password" required minlength="8" autocomplete="new-password"></div>
+                <div class="admin-form-group"><label>Confirm New Password *</label><input type="password" name="confirm_password" required minlength="8" autocomplete="new-password"></div>
+            </div>
+            <button type="submit" class="admin-btn admin-btn-primary admin-btn-sm">Update Admin Password</button>
+        </form>
     </div>
 </div>
 <?php require_once __DIR__ . '/includes/admin-footer.php'; ?>

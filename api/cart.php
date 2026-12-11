@@ -38,9 +38,9 @@ if ($action === 'get') {
 
 if ($action === 'add') {
     $id = (int)($_POST['productId'] ?? $_POST['product_id'] ?? 0);
-    $size = trim($_POST['size'] ?? 'Medium');
-    $qty = max(1, (int)($_POST['quantity'] ?? 1));
-    $custom = trim($_POST['customMeasurements'] ?? '');
+    $size = substr(trim($_POST['size'] ?? 'Medium'), 0, 40) ?: 'Medium';
+    $qty = max(1, min(50, (int)($_POST['quantity'] ?? 1)));
+    $custom = substr(trim($_POST['customMeasurements'] ?? ''), 0, 1000);
 
     $stmt = $pdo->prepare("SELECT * FROM products WHERE id = ? AND status = 'active'");
     $stmt->execute([$id]);
@@ -74,7 +74,7 @@ if ($action === 'add') {
 
 if ($action === 'update') {
     $key = $_POST['cartKey'] ?? '';
-    $qty = (int)($_POST['quantity'] ?? 1);
+    $qty = min(50, (int)($_POST['quantity'] ?? 1));
     if (isset($_SESSION['mkb_cart'][$key])) {
         if ($qty <= 0) unset($_SESSION['mkb_cart'][$key]);
         else $_SESSION['mkb_cart'][$key]['quantity'] = $qty;

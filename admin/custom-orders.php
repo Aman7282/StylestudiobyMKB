@@ -4,10 +4,14 @@ require_once __DIR__ . '/includes/admin-header.php';
 
 $msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_custom'])) {
-    $qPrice = $_POST['quoted_price'] !== '' ? (float)$_POST['quoted_price'] : null;
-    $pdo->prepare("UPDATE custom_orders SET status=?, quoted_price=?, admin_notes=? WHERE id=?")
-        ->execute([$_POST['status'], $qPrice, trim($_POST['admin_notes'] ?? ''), (int)$_POST['custom_id']]);
-    $msg = 'Custom order updated.';
+    if (!verifyCsrf()) {
+        $msg = 'Security token mismatch. Please refresh and try again.';
+    } else {
+        $qPrice = $_POST['quoted_price'] !== '' ? (float)$_POST['quoted_price'] : null;
+        $pdo->prepare("UPDATE custom_orders SET status=?, quoted_price=?, admin_notes=? WHERE id=?")
+            ->execute([$_POST['status'], $qPrice, trim($_POST['admin_notes'] ?? ''), (int)$_POST['custom_id']]);
+        $msg = 'Custom order updated.';
+    }
 }
 
 $viewCo = null;
@@ -66,6 +70,7 @@ $customOrders = $pdo->query("SELECT * FROM custom_orders ORDER BY id DESC")->fet
         <div class="order-status-Action-panel no-print">
             <h3>Quote &amp; Status</h3>
             <form method="POST">
+                <?php echo csrfField(); ?>
                 <input type="hidden" name="update_custom" value="1">
                 <input type="hidden" name="custom_id" value="<?php echo (int)$viewCo['id']; ?>">
                 <div class="admin-form-group"><label>Status</label><select name="status"><?php foreach (['Pending Review','Quoted','In Stitching','Ready','Shipped','Delivered','Cancelled'] as $st): ?><option value="<?php echo $st; ?>" <?php echo $viewCo['status'] === $st ? 'selected' : ''; ?>><?php echo $st; ?></option><?php endforeach; ?></select></div>

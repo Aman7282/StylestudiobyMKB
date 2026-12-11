@@ -1,6 +1,108 @@
 <?php
 require_once __DIR__ . '/../config/db.php';
 
+function sendSecurityHeaders(): void {
+    if (PHP_SAPI === 'cli' || headers_sent()) return;
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    header('X-XSS-Protection: 0');
+}
+sendSecurityHeaders();
+
+function csrfToken(): string {
+    if (empty($_SESSION['mkb_csrf']) || !is_string($_SESSION['mkb_csrf'])) {
+        $_SESSION['mkb_csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['mkb_csrf'];
+}
+
+function csrfField(): string {
+    return '<input type="hidden" name="_csrf" value="' . htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8') . '">';
+}
+
+function verifyCsrf(): bool {
+    $submitted = (string)($_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    $session = (string)($_SESSION['mkb_csrf'] ?? '');
+    return $submitted !== '' && $session !== '' && hash_equals($session, $submitted);
+}
+
+function getClientIp(): string {
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    return substr((string)$ip, 0, 64);
+}
+
+function sanitizeLocalAssetPath(string $rawPath): ?string {
+    $clean = str_replace('\\', '/', trim($rawPath));
+    $clean = ltrim(explode('?', $clean)[0], '/');
+    if ($clean === '' || strpos($clean, '..') !== false || strpos($clean, "\0") !== false) {
+        return null;
+    }
+    if (!preg_match('#^(uploads/[a-z0-9_-]+/|assets/images/)#i', $clean)) {
+        return null;
+    }
+    if (!preg_match('/\.(jpg|jpeg|png|webp|gif)$/i', $clean)) {
+        return null;
+    }
+    $fullPath = realpath(BASE_PATH . '/' . $clean);
+    $uploadsRoot = realpath(BASE_PATH . '/uploads');
+    $assetsRoot = realpath(BASE_PATH . '/assets/images');
+    if ($fullPath === false || !is_file($fullPath)) {
+        return null;
+    }
+    if (($uploadsRoot && str_starts_with($fullPath, $uploadsRoot)) || ($assetsRoot && str_starts_with($fullPath, $assetsRoot))) {
+        return $clean;
+    }
+    return null;
+}
+
+function sanitizeVideoUrl(string $rawUrl): string {
+    $u = trim($rawUrl);
+    if ($u === '') return '';
+    if (preg_match('#^https?://#i', $u)) {
+        return filter_var($u, FILTER_VALIDATE_URL) ? $u : '';
+    }
+    $clean = ltrim(str_replace('\\', '/', $u), '/');
+    if (strpos($clean, '..') === false && preg_match('#^uploads/videos/[a-z0-9._-]+\.(mp4|webm|mov|m4v|ogg)$#i', $clean)) {
+        return $clean;
+    }
+    return '';
+}
+
+function getWebsiteMediaLibrary(): array {
+    $folders = [
+        'products' => 'Products',
+        'banners' => 'Banners',
+        'categories' => 'Categories',
+        'custom-orders' => 'Custom Orders',
+    ];
+    $items = [];
+    foreach ($folders as $folder => $label) {
+        $dir = BASE_PATH . '/uploads/' . $folder;
+        if (!is_dir($dir)) continue;
+        $files = @scandir($dir);
+        if (!is_array($files)) continue;
+        foreach ($files as $f) {
+            if ($f === '.' || $f === '..' || str_starts_with($f, '.')) continue;
+            if (!preg_match('/\.(jpg|jpeg|png|webp|gif)$/i', $f)) continue;
+            $full = $dir . '/' . $f;
+            if (!is_file($full)) continue;
+            $rel = 'uploads/' . $folder . '/' . $f;
+            $items[] = [
+                'path' => $rel,
+                'url' => assetUrl($rel),
+                'name' => $f,
+                'folder' => $folder,
+                'label' => $label,
+                'mtime' => (int)@filemtime($full),
+            ];
+        }
+    }
+    usort($items, static fn($a, $b) => $b['mtime'] <=> $a['mtime']);
+    return $items;
+}
+
 function getSettings(): array {
     static $settings = null;
     if ($settings !== null) return $settings;
@@ -108,6 +210,10 @@ function isAdminLoggedIn(): bool {
 }
 
 function requireAdminLogin(): void {
+    if (!headers_sent() && PHP_SAPI !== 'cli') {
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+    }
     if (!isAdminLoggedIn()) {
         header('Location: ' . assetUrl('admin/login.php'));
         exit;
@@ -115,13 +221,23 @@ function requireAdminLogin(): void {
 }
 
 function handleImageUpload(array $file, string $subFolder = 'products'): ?string {
-    if (empty($file['tmp_name']) || $file['error'] !== UPLOAD_ERR_OK) return null;
-    $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
-    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-    if (!in_array($ext, $allowed, true)) return null;
+    if (empty($file['tmp_name']) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) return null;
+    if (!is_uploaded_file($file['tmp_name'])) return null;
+    if (($file['size'] ?? 0) > 10 * 1024 * 1024) return null; // Max 10MB
+    $subFolder = preg_replace('/[^a-z0-9_-]/i', '', $subFolder) ?: 'products';
+
+    $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+    $ext = strtolower(pathinfo((string)$file['name'], PATHINFO_EXTENSION));
+    if (!in_array($ext, $allowedExts, true)) return null;
+
+    $imgInfo = @getimagesize($file['tmp_name']);
+    if ($imgInfo === false || empty($imgInfo[0]) || empty($imgInfo[1])) return null;
+    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (empty($imgInfo['mime']) || !in_array($imgInfo['mime'], $allowedMimes, true)) return null;
+
     $targetDir = BASE_PATH . '/uploads/' . $subFolder;
-    if (!is_dir($targetDir)) mkdir($targetDir, 0777, true);
-    $filename = uniqid('mkb_', true) . '.' . $ext;
+    if (!is_dir($targetDir)) mkdir($targetDir, 0755, true);
+    $filename = 'mkb_' . bin2hex(random_bytes(8)) . '.' . $ext;
     if (move_uploaded_file($file['tmp_name'], $targetDir . '/' . $filename)) {
         return 'uploads/' . $subFolder . '/' . $filename;
     }
@@ -129,13 +245,27 @@ function handleImageUpload(array $file, string $subFolder = 'products'): ?string
 }
 
 function handleVideoUpload(array $file, string $subFolder = 'videos'): ?string {
-    if (empty($file['tmp_name']) || $file['error'] !== UPLOAD_ERR_OK) return null;
+    if (empty($file['tmp_name']) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) return null;
+    if (!is_uploaded_file($file['tmp_name'])) return null;
+    if (($file['size'] ?? 0) > 50 * 1024 * 1024) return null; // Max 50MB
+    $subFolder = preg_replace('/[^a-z0-9_-]/i', '', $subFolder) ?: 'videos';
+
     $allowed = ['mp4', 'webm', 'mov', 'm4v', 'ogg'];
-    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    $ext = strtolower(pathinfo((string)$file['name'], PATHINFO_EXTENSION));
     if (!in_array($ext, $allowed, true)) return null;
+
+    if (function_exists('finfo_open')) {
+        $fi = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = $fi ? finfo_file($fi, $file['tmp_name']) : '';
+        if ($fi) finfo_close($fi);
+        if ($mime && !str_starts_with($mime, 'video/') && $mime !== 'application/octet-stream') {
+            return null;
+        }
+    }
+
     $targetDir = BASE_PATH . '/uploads/' . $subFolder;
-    if (!is_dir($targetDir)) mkdir($targetDir, 0777, true);
-    $filename = uniqid('mkb_vid_', true) . '.' . $ext;
+    if (!is_dir($targetDir)) mkdir($targetDir, 0755, true);
+    $filename = 'mkb_vid_' . bin2hex(random_bytes(8)) . '.' . $ext;
     if (move_uploaded_file($file['tmp_name'], $targetDir . '/' . $filename)) {
         return 'uploads/' . $subFolder . '/' . $filename;
     }

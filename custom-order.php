@@ -20,57 +20,61 @@ $submittedOrder = null;
 $errorMsg = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_order'])) {
-    $custName = trim($_POST['customer_name'] ?? '');
-    $custPhone = trim($_POST['customer_phone'] ?? '');
-    $custCity = trim($_POST['customer_city'] ?? '');
-
-    if ($custName === '' || $custPhone === '' || $custCity === '') {
-        $errorMsg = 'Please fill in your Full Name, WhatsApp/Phone Number, and City.';
+    if (!verifyCsrf()) {
+        $errorMsg = 'Security token expired. Please refresh and submit again.';
     } else {
-        $prodId = !empty($_POST['product_id']) ? (int)$_POST['product_id'] : null;
-        $prodTitle = '';
-        $refImg = trim($_POST['reference_image'] ?? '');
-        if ($prodId) {
-            foreach ($catalogProducts as $cp) {
-                if ((int)$cp['id'] === $prodId) {
-                    $prodTitle = $cp['title'];
-                    if ($refImg === '') $refImg = $cp['main_image'];
-                    break;
+        $custName = trim($_POST['customer_name'] ?? '');
+        $custPhone = trim($_POST['customer_phone'] ?? '');
+        $custCity = trim($_POST['customer_city'] ?? '');
+
+        if ($custName === '' || $custPhone === '' || $custCity === '') {
+            $errorMsg = 'Please fill in your Full Name, WhatsApp/Phone Number, and City.';
+        } else {
+            $prodId = !empty($_POST['product_id']) ? (int)$_POST['product_id'] : null;
+            $prodTitle = '';
+            $refImg = sanitizeLocalAssetPath($_POST['reference_image'] ?? '') ?: '';
+            if ($prodId) {
+                foreach ($catalogProducts as $cp) {
+                    if ((int)$cp['id'] === $prodId) {
+                        $prodTitle = $cp['title'];
+                        if ($refImg === '') $refImg = $cp['main_image'];
+                        break;
+                    }
                 }
             }
+            if (!empty($_FILES['reference_image_file']['tmp_name'])) {
+                $up = handleImageUpload($_FILES['reference_image_file'], 'custom-orders');
+                if ($up) $refImg = $up;
+            }
+
+            $nextId = (int)$pdo->query("SELECT COALESCE(MAX(id), 0) + 1001 FROM custom_orders")->fetchColumn();
+            $refNo = 'MKB-CUST-' . $nextId;
+
+            $stmt = $pdo->prepare("INSERT INTO custom_orders (
+                reference_number, product_id, product_title, category_name, customer_name, customer_email,
+                customer_phone, customer_city, customer_address, base_size, shoulder, arm_hole, chest, waist,
+                sleeves, hip, daman, shirt_length, belt_lastic, fly, thigh, bottom, trouser_length, lastic_style,
+                fabric_preference, color_preference, event_date, budget_range, customization_notes, reference_image
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+
+            $stmt->execute([
+                $refNo, $prodId, $prodTitle, trim($_POST['category_name'] ?? 'Formals (Made to Order)'),
+                $custName, trim($_POST['customer_email'] ?? ''), $custPhone, $custCity, trim($_POST['customer_address'] ?? ''),
+                trim($_POST['base_size'] ?? 'Custom'), trim($_POST['shoulder'] ?? ''), trim($_POST['arm_hole'] ?? ''),
+                trim($_POST['chest'] ?? ''), trim($_POST['waist'] ?? ''), trim($_POST['sleeves'] ?? ''),
+                trim($_POST['hip'] ?? ''), trim($_POST['daman'] ?? ''), trim($_POST['shirt_length'] ?? ''),
+                trim($_POST['belt_lastic'] ?? ''), trim($_POST['fly'] ?? ''), trim($_POST['thigh'] ?? ''),
+                trim($_POST['bottom'] ?? ''), trim($_POST['trouser_length'] ?? ''), trim($_POST['lastic_style'] ?? 'Half'),
+                trim($_POST['fabric_preference'] ?? ''), trim($_POST['color_preference'] ?? ''),
+                trim($_POST['event_date'] ?? ''), trim($_POST['budget_range'] ?? ''),
+                trim($_POST['customization_notes'] ?? ''), $refImg
+            ]);
+
+            $newId = (int)$pdo->lastInsertId();
+            $st2 = $pdo->prepare("SELECT * FROM custom_orders WHERE id = ?");
+            $st2->execute([$newId]);
+            $submittedOrder = $st2->fetch();
         }
-        if (!empty($_FILES['reference_image_file']['tmp_name'])) {
-            $up = handleImageUpload($_FILES['reference_image_file'], 'custom-orders');
-            if ($up) $refImg = $up;
-        }
-
-        $nextId = (int)$pdo->query("SELECT COALESCE(MAX(id), 0) + 1001 FROM custom_orders")->fetchColumn();
-        $refNo = 'MKB-CUST-' . $nextId;
-
-        $stmt = $pdo->prepare("INSERT INTO custom_orders (
-            reference_number, product_id, product_title, category_name, customer_name, customer_email,
-            customer_phone, customer_city, customer_address, base_size, shoulder, arm_hole, chest, waist,
-            sleeves, hip, daman, shirt_length, belt_lastic, fly, thigh, bottom, trouser_length, lastic_style,
-            fabric_preference, color_preference, event_date, budget_range, customization_notes, reference_image
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-
-        $stmt->execute([
-            $refNo, $prodId, $prodTitle, trim($_POST['category_name'] ?? 'Formals (Made to Order)'),
-            $custName, trim($_POST['customer_email'] ?? ''), $custPhone, $custCity, trim($_POST['customer_address'] ?? ''),
-            trim($_POST['base_size'] ?? 'Custom'), trim($_POST['shoulder'] ?? ''), trim($_POST['arm_hole'] ?? ''),
-            trim($_POST['chest'] ?? ''), trim($_POST['waist'] ?? ''), trim($_POST['sleeves'] ?? ''),
-            trim($_POST['hip'] ?? ''), trim($_POST['daman'] ?? ''), trim($_POST['shirt_length'] ?? ''),
-            trim($_POST['belt_lastic'] ?? ''), trim($_POST['fly'] ?? ''), trim($_POST['thigh'] ?? ''),
-            trim($_POST['bottom'] ?? ''), trim($_POST['trouser_length'] ?? ''), trim($_POST['lastic_style'] ?? 'Half'),
-            trim($_POST['fabric_preference'] ?? ''), trim($_POST['color_preference'] ?? ''),
-            trim($_POST['event_date'] ?? ''), trim($_POST['budget_range'] ?? ''),
-            trim($_POST['customization_notes'] ?? ''), $refImg
-        ]);
-
-        $newId = (int)$pdo->lastInsertId();
-        $st2 = $pdo->prepare("SELECT * FROM custom_orders WHERE id = ?");
-        $st2->execute([$newId]);
-        $submittedOrder = $st2->fetch();
     }
 }
 
@@ -152,6 +156,7 @@ require_once __DIR__ . '/includes/header.php';
             </div>
             <div class="mkb-custom-order-layout">
                 <form method="POST" action="<?php echo assetUrl('custom-order.php'); ?>" enctype="multipart/form-data" class="mkb-custom-form-card" id="mkbCustomOrderForm">
+                    <?php echo csrfField(); ?>
                     <input type="hidden" name="submit_custom_order" value="1">
                     <div class="mkb-form-section">
                         <div class="mkb-step-heading"><span class="mkb-step-num">1</span><div><h3>Outfit Category &amp; Design Inspiration</h3><p>Select a Shop MKB category, pick an existing design, or upload your own inspiration photo.</p></div></div>

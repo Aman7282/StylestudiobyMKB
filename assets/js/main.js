@@ -35,10 +35,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const siteHeader = document.getElementById('siteHeader');
     window.addEventListener('scroll', () => { if (siteHeader) siteHeader.classList.toggle('scrolled', window.scrollY > 20); });
 
+    function escHtml(v) {
+        return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
     function showToast(message) {
         const toast = document.getElementById('aoudToast');
         if (!toast) return;
-        toast.innerHTML = `<i class="las la-check-circle"></i> ${message}`;
+        toast.innerHTML = `<i class="las la-check-circle"></i> ${escHtml(message)}`;
         toast.classList.add('show');
         clearTimeout(window._mkbToastTimer);
         window._mkbToastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
@@ -93,18 +97,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         container.innerHTML = data.items.map(item => `
             <div class="drawer-item">
-                <a href="${item.url}"><img src="${item.image}" alt="${item.title}"></a>
+                <a href="${escHtml(item.url)}"><img src="${escHtml(item.image)}" alt="${escHtml(item.title)}"></a>
                 <div class="drawer-item-info">
-                    <h4><a href="${item.url}">${item.title}</a></h4>
-                    <div class="drawer-item-meta">Size: <strong>${item.size}</strong> &bull; ${item.formattedPrice}</div>
-                    ${item.customMeasurements ? `<div class="mkb-custom-note-line">${item.customMeasurements}</div>` : ''}
+                    <h4><a href="${escHtml(item.url)}">${escHtml(item.title)}</a></h4>
+                    <div class="drawer-item-meta">Size: <strong>${escHtml(item.size)}</strong> &bull; ${escHtml(item.formattedPrice)}</div>
+                    ${item.customMeasurements ? `<div class="mkb-custom-note-line">${escHtml(item.customMeasurements)}</div>` : ''}
                     <div class="drawer-item-bottom" style="margin-top:8px;">
                         <div class="aoud-qty-box small">
-                            <button type="button" class="js-drawer-qty" data-key="${item.cartKey}" data-qty="${item.quantity - 1}">-</button>
+                            <button type="button" class="js-drawer-qty" data-key="${escHtml(item.cartKey)}" data-qty="${item.quantity - 1}">-</button>
                             <input type="number" value="${item.quantity}" readonly>
-                            <button type="button" class="js-drawer-qty" data-key="${item.cartKey}" data-qty="${item.quantity + 1}">+</button>
+                            <button type="button" class="js-drawer-qty" data-key="${escHtml(item.cartKey)}" data-qty="${item.quantity + 1}">+</button>
                         </div>
-                        <button type="button" class="drawer-remove-btn js-drawer-remove" data-key="${item.cartKey}"><i class="las la-trash"></i></button>
+                        <button type="button" class="drawer-remove-btn js-drawer-remove" data-key="${escHtml(item.cartKey)}"><i class="las la-trash"></i></button>
                     </div>
                 </div>
             </div>`).join('');
@@ -366,7 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!liveSearchResults) return;
         fetch(`${apiUrl}?action=search&q=${encodeURIComponent(q)}`).then(r => r.json()).then(d => {
             if (!d.results || d.results.length === 0) { liveSearchResults.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:#777;">No matching products found.</p>`; return; }
-            liveSearchResults.innerHTML = d.results.map(item => `<a href="${item.url}" class="aoud-product-card"><div class="aoud-product-thumb"><img src="${item.image}" alt="${item.title}"></div><div class="aoud-product-info"><span class="mkb-card-cat">${item.category}</span><h3 class="aoud-product-title">${item.title}</h3><div class="aoud-product-price">${item.price}</div></div></a>`).join('');
+            liveSearchResults.innerHTML = d.results.map(item => `<a href="${escHtml(item.url)}" class="aoud-product-card"><div class="aoud-product-thumb"><img src="${escHtml(item.image)}" alt="${escHtml(item.title)}"></div><div class="aoud-product-info"><span class="mkb-card-cat">${escHtml(item.category)}</span><h3 class="aoud-product-title">${escHtml(item.title)}</h3><div class="aoud-product-price">${escHtml(item.price)}</div></div></a>`).join('');
         });
     }
     if (liveSearchInput) { let t; liveSearchInput.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => performLiveSearch(liveSearchInput.value), 220); }); }

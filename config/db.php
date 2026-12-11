@@ -1,5 +1,16 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    @ini_set('session.use_strict_mode', '1');
+    @ini_set('session.use_only_cookies', '1');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
 
@@ -197,6 +208,12 @@ function initSchema(PDO $pdo, string $driver): void {
         review_title VARCHAR(200) DEFAULT '',
         review_text $textType NOT NULL,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS login_attempts (
+        id $autoInc,
+        ip_address VARCHAR(64) NOT NULL,
+        attempted_at INT NOT NULL
     )");
 
     // Safe migration for existing databases: ensure products.faqs_json, products.video_url & categories.show_on_home exist

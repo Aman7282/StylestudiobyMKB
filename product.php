@@ -24,25 +24,31 @@ if (!$product) {
 $reviewSuccess = '';
 $reviewError = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_review'])) {
-    $revName = trim($_POST['reviewer_name'] ?? '');
-    $revCity = trim($_POST['reviewer_city'] ?? '');
-    $revRating = max(1, min(5, (int)($_POST['rating'] ?? 5)));
-    $revTitle = trim($_POST['review_title'] ?? '');
-    $revText = trim($_POST['review_text'] ?? '');
-
-    if ($revName === '' || $revText === '') {
-        $reviewError = 'Please enter your name and review comment.';
+    if (!verifyCsrf()) {
+        $reviewError = 'Security session expired. Please refresh and try again.';
     } else {
-        $ins = $pdo->prepare("INSERT INTO product_reviews (product_id, reviewer_name, reviewer_city, rating, review_title, review_text) VALUES (?, ?, ?, ?, ?, ?)");
-        $ins->execute([$product['id'], $revName, $revCity, $revRating, $revTitle, $revText]);
+        $revName = trim($_POST['reviewer_name'] ?? '');
+        $revCity = trim($_POST['reviewer_city'] ?? '');
+        $revRating = max(1, min(5, (int)($_POST['rating'] ?? 5)));
+        $revTitle = trim($_POST['review_title'] ?? '');
+        $revText = trim($_POST['review_text'] ?? '');
 
-        // Update product average rating
-        $avg = (int)round((float)$pdo->query("SELECT AVG(rating) FROM product_reviews WHERE product_id = " . (int)$product['id'])->fetchColumn());
-        if ($avg >= 1 && $avg <= 5) {
-            $pdo->prepare("UPDATE products SET rating = ? WHERE id = ?")->execute([$avg, $product['id']]);
-            $product['rating'] = $avg;
+        if ($revName === '' || $revText === '') {
+            $reviewError = 'Please enter your name and review comment.';
+        } else {
+            $ins = $pdo->prepare("INSERT INTO product_reviews (product_id, reviewer_name, reviewer_city, rating, review_title, review_text) VALUES (?, ?, ?, ?, ?, ?)");
+            $ins->execute([$product['id'], $revName, $revCity, $revRating, $revTitle, $revText]);
+
+            // Update product average rating
+            $avgStmt = $pdo->prepare("SELECT AVG(rating) FROM product_reviews WHERE product_id = ?");
+            $avgStmt->execute([(int)$product['id']]);
+            $avg = (int)round((float)$avgStmt->fetchColumn());
+            if ($avg >= 1 && $avg <= 5) {
+                $pdo->prepare("UPDATE products SET rating = ? WHERE id = ?")->execute([$avg, $product['id']]);
+                $product['rating'] = $avg;
+            }
+            $reviewSuccess = 'Thank you for your review! Your feedback is now live on this product.';
         }
-        $reviewSuccess = 'Thank you for your review! Your feedback is now live on this product.';
     }
 }
 
@@ -482,6 +488,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="mkb-review-form-sub">Loved your StyleStudioByMKB outfit? Rate it below!</p>
 
                 <form method="POST" action="<?php echo assetUrl('product.php?id=' . (int)$product['id'] . '#productReviews'); ?>">
+                    <?php echo csrfField(); ?>
                     <input type="hidden" name="submit_review" value="1">
 
                     <div class="aoud-form-group">

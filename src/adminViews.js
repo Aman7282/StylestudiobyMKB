@@ -1,9 +1,14 @@
 const { esc, asset } = require('./views');
-const { formatPrice, getEffectivePrice, getCategoriesWithCounts, normalizeWaPhone } = require('./store');
+const { formatPrice, getEffectivePrice, getCategoriesWithCounts, getWebsiteMediaLibrary, normalizeWaPhone } = require('./store');
 
-function renderAdminLayout({ title, active, store, flash, content }) {
+function csrfInput(token) {
+  return token ? `<input type="hidden" name="_csrf" value="${esc(token)}">` : '';
+}
+
+function renderAdminLayout({ title, active, store, flash, errorFlash, csrfToken, content }) {
   const pendingOrders = store.orders.filter(o => o.order_status === 'Pending' || o.order_status === 'Processing').length;
   const pendingCustom = store.custom_orders.filter(c => c.status === 'Pending Review' || c.status === 'Quoted').length;
+  const mediaJson = JSON.stringify(getWebsiteMediaLibrary()).replace(/</g, '\\u003c');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -14,7 +19,7 @@ function renderAdminLayout({ title, active, store, flash, content }) {
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
   <link rel="icon" href="/assets/images/logo-original.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/assets/css/admin.css?v=5.5">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=5.8">
 </head>
 <body class="admin-body">
 <div class="admin-layout">
@@ -49,16 +54,96 @@ function renderAdminLayout({ title, active, store, flash, content }) {
       </div>
     </header>
     <main class="admin-content">
+      ${errorFlash ? `<div class="admin-alert error">${esc(errorFlash)}</div>` : ''}
       ${flash ? `<div class="admin-alert success">${esc(flash)}</div>` : ''}
       ${content}
     </main>
   </div>
 </div>
+
+<div class="mkb-media-modal" id="mkbMediaLibraryModal" aria-hidden="true">
+  <div class="mkb-media-dialog">
+    <div class="mkb-media-header">
+      <h3><i class="las la-images"></i> Website Media Library</h3>
+      <button type="button" class="admin-btn admin-btn-outline admin-btn-sm" id="mkbMediaCloseBtn">&times; Close</button>
+    </div>
+    <div class="mkb-media-toolbar">
+      <div class="mkb-media-tabs" id="mkbMediaTabs">
+        <button type="button" class="mkb-media-tab active" data-folder="all">All</button>
+        <button type="button" class="mkb-media-tab" data-folder="products">Products</button>
+        <button type="button" class="mkb-media-tab" data-folder="banners">Banners</button>
+        <button type="button" class="mkb-media-tab" data-folder="categories">Categories</button>
+        <button type="button" class="mkb-media-tab" data-folder="custom-orders">Custom Orders</button>
+      </div>
+      <input type="search" class="mkb-media-search" id="mkbMediaSearch" placeholder="Search filename (e.g. saree, lilac)...">
+    </div>
+    <div class="mkb-media-grid" id="mkbMediaGrid"></div>
+    <div class="mkb-media-footer">
+      <span class="text-muted" id="mkbMediaCountNote" style="font-size:12px;">Click a photo to select it from your website library.</span>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="admin-btn admin-btn-outline admin-btn-sm" id="mkbMediaCancelBtn">Cancel</button>
+        <button type="button" class="admin-btn admin-btn-primary admin-btn-sm" id="mkbMediaConfirmBtn">Use Selected Photo</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+window.MKB_MEDIA_LIBRARY = ${mediaJson};
+(function(){
+  const modal=document.getElementById('mkbMediaLibraryModal');
+  if(!modal||!Array.isArray(window.MKB_MEDIA_LIBRARY))return;
+  const grid=document.getElementById('mkbMediaGrid'),searchIn=document.getElementById('mkbMediaSearch'),tabsWrap=document.getElementById('mkbMediaTabs'),confirmBtn=document.getElementById('mkbMediaConfirmBtn'),noteEl=document.getElementById('mkbMediaCountNote');
+  let activeFolder='all',activeMode='single',currentTrigger=null,selectedPaths=new Set();
+  const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function renderGrid(){
+    const q=(searchIn.value||'').trim().toLowerCase();
+    const items=window.MKB_MEDIA_LIBRARY.filter(it=>(activeFolder==='all'||it.folder===activeFolder)&&(!q||it.name.toLowerCase().includes(q)||it.path.toLowerCase().includes(q)));
+    if(!items.length){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:35px;color:#64748b;">No matching photos found in Website Media Library.</div>';return;}
+    grid.innerHTML='';
+    items.forEach(it=>{
+      const btn=document.createElement('button');btn.type='button';btn.className='mkb-media-item'+(selectedPaths.has(it.path)?' selected':'');
+      btn.innerHTML='<div class="mkb-media-thumb"><img src="'+escHtml(it.url)+'" alt="" loading="lazy"></div><span class="mkb-media-folder-tag">'+escHtml(it.label)+'</span><span class="mkb-media-check"><i class="las la-check"></i></span><div class="mkb-media-meta" title="'+escHtml(it.path)+'">'+escHtml(it.name)+'</div>';
+      btn.addEventListener('click',()=>{if(activeMode==='single'){selectedPaths=new Set([it.path]);}else{selectedPaths.has(it.path)?selectedPaths.delete(it.path):selectedPaths.add(it.path);}renderGrid();updateConfirmLabel();});
+      grid.appendChild(btn);
+    });
+  }
+  function updateConfirmLabel(){const n=selectedPaths.size;confirmBtn.textContent=activeMode==='multi'?('Add Selected Photos ('+n+')'):(n?'Use Selected Photo':'Select a Photo');noteEl.textContent=activeMode==='multi'?'Multi-select: click one or more photos to add to the product gallery.':'Single-select: click a photo from the website library.';}
+  function closeModal(){modal.classList.remove('open');}
+  function applySelection(){
+    if(!currentTrigger||!selectedPaths.size){closeModal();return;}
+    const paths=Array.from(selectedPaths),byPath=new Map(window.MKB_MEDIA_LIBRARY.map(i=>[i.path,i]));
+    if(activeMode==='single'){
+      const picked=byPath.get(paths[0]),inp=document.getElementById(currentTrigger.dataset.targetInput),prev=document.getElementById(currentTrigger.dataset.targetPreview),lbl=document.getElementById(currentTrigger.dataset.targetLabel);
+      if(picked){
+        if(inp)inp.value=picked.path;
+        if(prev){prev.src=picked.url;prev.style.display='block';}
+        if(lbl){lbl.innerHTML='<span class="mkb-lib-selected-pill"><i class="las la-images"></i> Library: <code>'+escHtml(picked.name)+'</code> <button type="button" class="mkb-lib-clear-btn" title="Clear">&times;</button></span>';lbl.querySelector('.mkb-lib-clear-btn')?.addEventListener('click',()=>{if(inp)inp.value='';lbl.innerHTML='';});}
+      }
+    }else{
+      const listEl=document.getElementById(currentTrigger.dataset.galleryList),fieldName=currentTrigger.dataset.galleryField||'library_gallery';
+      if(listEl){paths.forEach(p=>{const it=byPath.get(p);if(!it)return;if(listEl.querySelector('input[value="'+p.replace(/"/g,'\\"')+'"]'))return;const chip=document.createElement('div');chip.className='mkb-lib-gal-chip';chip.innerHTML='<img src="'+escHtml(it.url)+'" alt=""><input type="hidden" name="'+escHtml(fieldName)+'" value="'+escHtml(it.path)+'"><button type="button" title="Remove">&times;</button>';chip.querySelector('button').addEventListener('click',()=>chip.remove());listEl.appendChild(chip);});}
+    }
+    closeModal();
+  }
+  document.querySelectorAll('.js-open-media-library').forEach(btn=>btn.addEventListener('click',()=>{
+    currentTrigger=btn;activeMode=btn.dataset.mode==='multi'?'multi':'single';selectedPaths=new Set();
+    if(activeMode==='single'&&btn.dataset.targetInput){const cur=document.getElementById(btn.dataset.targetInput)?.value;if(cur)selectedPaths.add(cur);}
+    activeFolder=btn.dataset.defaultFolder||'all';tabsWrap.querySelectorAll('.mkb-media-tab').forEach(t=>t.classList.toggle('active',t.dataset.folder===activeFolder));
+    updateConfirmLabel();renderGrid();modal.classList.add('open');
+  }));
+  tabsWrap.querySelectorAll('.mkb-media-tab').forEach(t=>t.addEventListener('click',()=>{activeFolder=t.dataset.folder||'all';tabsWrap.querySelectorAll('.mkb-media-tab').forEach(x=>x.classList.toggle('active',x===t));renderGrid();}));
+  searchIn.addEventListener('input',renderGrid);
+  document.getElementById('mkbMediaCloseBtn').addEventListener('click',closeModal);
+  document.getElementById('mkbMediaCancelBtn').addEventListener('click',closeModal);
+  confirmBtn.addEventListener('click',applySelection);
+  modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
+})();
+</script>
 </body>
 </html>`;
 }
 
-function renderAdminLogin(error = '') {
+function renderAdminLogin(error = '', csrfToken = '') {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -67,7 +152,7 @@ function renderAdminLogin(error = '') {
   <title>Admin Login — StyleStudioByMKB</title>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" href="/assets/images/logo-original.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/assets/css/admin.css?v=5.5">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=5.8">
 </head>
 <body class="admin-login-body">
   <div class="admin-login-card">
@@ -76,6 +161,7 @@ function renderAdminLogin(error = '') {
     <p class="login-sub">Sign in to manage products, FAQs, categories, orders &amp; custom requests.</p>
     ${error ? `<div class="admin-alert error">${esc(error)}</div>` : ''}
     <form method="POST" action="/admin/login">
+      ${csrfInput(csrfToken)}
       <div class="admin-form-group"><label>Username</label><input type="text" name="username" required placeholder="Enter username" autocomplete="username"></div>
       <div class="admin-form-group"><label>Password</label><input type="password" name="password" required placeholder="Enter password" autocomplete="current-password"></div>
       <button type="submit" class="admin-btn admin-btn-primary admin-btn-full">Sign In</button>
@@ -123,7 +209,7 @@ function renderDashboard(store) {
 </div>`;
 }
 
-function renderProductsAdmin(store, editProd, showForm) {
+function renderProductsAdmin(store, editProd, showForm, csrfToken = '') {
   const categories = getCategoriesWithCounts(store);
   const products = [...store.products].sort((a, b) => b.id - a.id);
   const editFaqs = (editProd && Array.isArray(editProd.faqs) && editProd.faqs.length) ? editProd.faqs : [{ question: '', answer: '' }];
@@ -134,8 +220,10 @@ function renderProductsAdmin(store, editProd, showForm) {
 <div class="admin-card mb-25">
   <div class="admin-card-header"><h2>${editProd ? 'Edit Product &amp; FAQs' : 'Add New Product'}</h2><a href="/admin/products" class="admin-btn admin-btn-outline admin-btn-sm">&larr; Back to List</a></div>
   <form method="POST" action="/admin/products/save" enctype="multipart/form-data">
+    ${csrfInput(csrfToken)}
     <input type="hidden" name="id" value="${editProd ? editProd.id : 0}">
     <input type="hidden" name="existing_main_image" value="${esc(editProd ? editProd.main_image : 'uploads/products/mkb-formal-lilac-1.jpg')}">
+    <input type="hidden" name="library_main_image" id="libraryMainImgInput" value="">
     <div class="admin-form-grid-2">
       <div>
         <div class="admin-form-group"><label>Product Title *</label><input type="text" name="title" required value="${esc(editProd ? editProd.title : '')}" placeholder="e.g. Royal Rose Tissue Formal"></div>
@@ -172,14 +260,33 @@ function renderProductsAdmin(store, editProd, showForm) {
       <div>
         <div class="admin-upload-box mb-25">
           <span class="upload-box-label">Main Product Photo</span>
-          ${editProd && editProd.main_image ? `<div class="image-preview-area"><img src="${esc(asset(editProd.main_image))}" alt=""></div>` : ''}
-          <input type="file" name="main_image" accept="image/*">
+          <div class="image-preview-area"><img id="mainImgPreview" src="${esc(asset(editProd ? editProd.main_image : 'uploads/products/mkb-formal-lilac-1.jpg'))}" alt="" style="${editProd && editProd.main_image ? '' : 'display:none;'}"></div>
+          <div id="libraryMainImgLabel"></div>
+          <div class="mkb-lib-actions-row">
+            <button type="button" class="admin-btn admin-btn-outline admin-btn-sm js-open-media-library"
+              data-mode="single" data-default-folder="products"
+              data-target-input="libraryMainImgInput" data-target-preview="mainImgPreview" data-target-label="libraryMainImgLabel">
+              <i class="las la-images"></i> Choose from Website Library
+            </button>
+          </div>
+          <div style="margin-top:8px;">
+            <small class="text-muted" style="display:block;margin-bottom:4px;">Or upload a new photo from your device:</small>
+            <input type="file" name="main_image" accept="image/jpeg,image/png,image/webp,image/gif">
+          </div>
         </div>
         <div class="admin-upload-box mb-25">
           <span class="upload-box-label">Product Gallery Photos (Multiple)</span>
           ${editProd && Array.isArray(editProd.gallery_images) && editProd.gallery_images.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">${editProd.gallery_images.map(g => `<label style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;cursor:pointer;"><img src="${esc(asset(g))}" alt="" style="width:54px;height:72px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;"><span><input type="checkbox" name="remove_gallery" value="${esc(g)}"> Remove</span></label>`).join('')}</div>` : ''}
-          <input type="file" name="gallery_images" accept="image/*" multiple>
-          <small class="text-muted" style="display:block;margin-top:6px;">Select up to 10 extra angle / detail photos.</small>
+          <div id="libraryGallerySelectedWrap" class="mkb-lib-gallery-chips"></div>
+          <div class="mkb-lib-actions-row" style="margin-bottom:8px;">
+            <button type="button" class="admin-btn admin-btn-outline admin-btn-sm js-open-media-library"
+              data-mode="multi" data-default-folder="products"
+              data-gallery-list="libraryGallerySelectedWrap" data-gallery-field="library_gallery">
+              <i class="las la-images"></i> + Add from Website Library
+            </button>
+          </div>
+          <input type="file" name="gallery_images" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+          <small class="text-muted" style="display:block;margin-top:6px;">Select from Website Library or upload up to 10 extra angle / detail photos.</small>
         </div>
         <div class="admin-upload-box mb-25">
           <span class="upload-box-label"><i class="las la-video"></i> Product Video (Gallery Option)</span>
@@ -235,14 +342,14 @@ function renderProductsAdmin(store, editProd, showForm) {
         <td><strong>${formatPrice(getEffectivePrice(p), store)}</strong></td>
         <td><span class="size-badge">${faqCnt > 0 ? faqCnt + ' Custom' : 'Default'}</span></td>
         <td><span class="stock-pill ${p.stock > 3 ? 'ok' : 'low'}">${p.stock}</span></td>
-        <td><div class="table-action-btns"><a href="/admin/products?edit=${p.id}" class="admin-btn admin-btn-sm admin-btn-outline">Edit</a><form method="POST" action="/admin/products/delete/${p.id}" onsubmit="return confirm('Delete product?');"><button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button></form></div></td>
+        <td><div class="table-action-btns"><a href="/admin/products?edit=${p.id}" class="admin-btn admin-btn-sm admin-btn-outline">Edit</a><form method="POST" action="/admin/products/delete/${p.id}" onsubmit="return confirm('Delete product?');">${csrfInput(csrfToken)}<button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button></form></div></td>
       </tr>`;
     }).join('')}</tbody>
   </table></div>
 </div>`;
 }
 
-function renderOrdersAdmin(store, viewOrder) {
+function renderOrdersAdmin(store, viewOrder, csrfToken = '') {
   let detailHtml = '';
   if (viewOrder) {
     const waPhone = normalizeWaPhone(viewOrder.customer_phone);
@@ -266,6 +373,7 @@ function renderOrdersAdmin(store, viewOrder) {
     <div class="order-status-Action-panel no-print">
       <h3>Update Status</h3>
       <form method="POST" action="/admin/orders/update/${viewOrder.id}">
+        ${csrfInput(csrfToken)}
         <div class="admin-form-group"><label>Order Status</label><select name="order_status">${['Pending','Confirmed','Processing','Shipped','Delivered','Cancelled'].map(st => `<option value="${st}" ${viewOrder.order_status === st ? 'selected' : ''}>${st}</option>`).join('')}</select></div>
         <div class="admin-form-group"><label>Payment Status</label><select name="payment_status">${['Unpaid','Paid','Advance Paid','Refunded'].map(ps => `<option value="${ps}" ${viewOrder.payment_status === ps ? 'selected' : ''}>${ps}</option>`).join('')}</select></div>
         <div class="admin-form-group"><label>Admin Notes</label><textarea name="admin_notes" rows="3">${esc(viewOrder.admin_notes || '')}</textarea></div>
@@ -293,7 +401,7 @@ function renderOrdersAdmin(store, viewOrder) {
 </div>`;
 }
 
-function renderCustomOrdersAdmin(store, viewCo) {
+function renderCustomOrdersAdmin(store, viewCo, csrfToken = '') {
   let detailHtml = '';
   if (viewCo) {
     const waPhone = normalizeWaPhone(viewCo.customer_phone);
@@ -318,6 +426,7 @@ function renderCustomOrdersAdmin(store, viewCo) {
     <div class="order-status-Action-panel no-print">
       <h3>Quote &amp; Status</h3>
       <form method="POST" action="/admin/custom-orders/update/${viewCo.id}">
+        ${csrfInput(csrfToken)}
         <div class="admin-form-group"><label>Status</label><select name="status">${['Pending Review','Quoted','In Stitching','Ready','Shipped','Delivered','Cancelled'].map(st => `<option value="${st}" ${viewCo.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select></div>
         <div class="admin-form-group"><label>Quoted Price (PKR)</label><input type="number" step="0.01" name="quoted_price" value="${viewCo.quoted_price || ''}"></div>
         <div class="admin-form-group"><label>Atelier Notes</label><textarea name="admin_notes" rows="3">${esc(viewCo.admin_notes || '')}</textarea></div>
@@ -345,7 +454,7 @@ function renderCustomOrdersAdmin(store, viewCo) {
 </div>`;
 }
 
-function renderSettingsAdmin(store, editCat = null) {
+function renderSettingsAdmin(store, editCat = null, csrfToken = '') {
   const s = store.settings;
   const categories = getCategoriesWithCounts(store);
   const curLayout = s.cat_section_layout || 'mosaic';
@@ -354,6 +463,7 @@ function renderSettingsAdmin(store, editCat = null) {
   <div class="admin-card">
     <div class="admin-card-header"><h2>Store &amp; Boutique WhatsApp Settings</h2></div>
     <form method="POST" action="/admin/settings/save">
+      ${csrfInput(csrfToken)}
       <div class="admin-form-row-2">
         <div class="admin-form-group"><label>Website Name</label><input type="text" name="site_name" value="${esc(s.site_name)}"></div>
         <div class="admin-form-group"><label>Shipping Fee (0 = Free)</label><input type="number" name="shipping_fee" value="${esc(s.shipping_fee || '0')}"></div>
@@ -370,6 +480,7 @@ function renderSettingsAdmin(store, editCat = null) {
   <div class="admin-card">
     <div class="admin-card-header"><h2>Homepage "Shop By Category" Design</h2></div>
     <form method="POST" action="/admin/settings/save-cat-section">
+      ${csrfInput(csrfToken)}
       <div class="admin-form-group"><label>Eyebrow Label (Above Title)</label><input type="text" name="cat_section_eyebrow" value="${esc(s.cat_section_eyebrow !== undefined ? s.cat_section_eyebrow : 'CURATED BY ATELIER MKB')}" placeholder="CURATED BY ATELIER MKB"></div>
       <div class="admin-form-group"><label>Section Heading (H2)</label><input type="text" name="cat_section_title" value="${esc(s.cat_section_title || 'Shop By Category')}" required></div>
       <div class="admin-form-group"><label>Section Subtitle</label><textarea name="cat_section_subtitle" rows="2">${esc(s.cat_section_subtitle !== undefined ? s.cat_section_subtitle : 'From Ready-to-Ship Pret to Made-to-Order Formals, Kaftans, Sarees, Bridal Couture & Replicas.')}</textarea></div>
@@ -422,7 +533,7 @@ function renderSettingsAdmin(store, editCat = null) {
               <td>
                 <div style="display:flex;gap:6px;align-items:center;">
                   <a href="/admin/settings?edit_cat=${c.id}#catEditorCard" class="admin-btn admin-btn-sm">Edit</a>
-                  <form method="POST" action="/admin/settings/delete-category/${c.id}" onsubmit="return confirm('Delete category?');"><button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button></form>
+                  <form method="POST" action="/admin/settings/delete-category/${c.id}" onsubmit="return confirm('Delete category?');">${csrfInput(csrfToken)}<button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button></form>
                 </div>
               </td>
             </tr>`;
@@ -434,7 +545,9 @@ function renderSettingsAdmin(store, editCat = null) {
     <div id="catEditorCard" style="background:#faf9f6;border:1px solid #e7e2d9;border-radius:14px;padding:20px;">
       <h3 style="margin:0 0 14px;font-size:17px;">${editCat ? 'Edit Category: ' + esc(editCat.name) : 'Add New Category'}</h3>
       <form method="POST" action="/admin/settings/save-category" enctype="multipart/form-data">
+        ${csrfInput(csrfToken)}
         <input type="hidden" name="cat_id" value="${editCat ? editCat.id : 0}">
+        <input type="hidden" name="cat_library_image" id="catLibraryImgInput" value="">
         <div class="admin-form-row-2">
           <div class="admin-form-group"><label>Category Name *</label><input type="text" name="name" required value="${editCat ? esc(editCat.name) : ''}" placeholder="e.g. Festive Wear"></div>
           <div class="admin-form-group"><label>CTA Button Text</label><input type="text" name="button_text" value="${editCat ? esc(editCat.button_text || 'Shop Now') : 'Shop Now'}" placeholder="e.g. Explore Festive"></div>
@@ -445,8 +558,18 @@ function renderSettingsAdmin(store, editCat = null) {
         </div>
         <div class="admin-form-group">
           <label>Category Showcase Photo (Portrait 3:4 recommended)</label>
-          ${editCat && editCat.image ? `<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;"><img src="${esc(asset(editCat.image))}" alt="" style="width:54px;height:70px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #ddd;"><span style="font-size:12px;color:#666;">Current photo: <code>${esc(editCat.image)}</code> (upload a new photo below to replace)</span></div>` : ''}
-          <input type="file" name="cat_image" accept="image/jpeg,image/png,image/webp">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+            <img id="catImgPreview" src="${editCat && editCat.image ? esc(asset(editCat.image)) : ''}" alt="" style="width:54px;height:70px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid #ddd;${editCat && editCat.image ? '' : 'display:none;'}">
+            <div>
+              <div id="catLibraryImgLabel"></div>
+              <button type="button" class="admin-btn admin-btn-outline admin-btn-sm js-open-media-library"
+                data-mode="single" data-default-folder="all"
+                data-target-input="catLibraryImgInput" data-target-preview="catImgPreview" data-target-label="catLibraryImgLabel">
+                <i class="las la-images"></i> Choose from Website Library
+              </button>
+            </div>
+          </div>
+          <input type="file" name="cat_image" accept="image/jpeg,image/png,image/webp,image/gif">
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:18px;margin:12px 0 18px;">
           <label class="admin-checkbox"><input type="checkbox" name="show_on_home" value="1" ${!editCat || editCat.show_on_home !== false ? 'checked' : ''}> Show on Homepage</label>
@@ -459,6 +582,19 @@ function renderSettingsAdmin(store, editCat = null) {
         </div>
       </form>
     </div>
+  </div>
+
+  <div class="admin-card" style="grid-column: 1 / -1;">
+    <div class="admin-card-header"><h2><i class="las la-shield-alt"></i> Admin Security &amp; Password</h2></div>
+    <form method="POST" action="/admin/settings/change-password">
+      ${csrfInput(csrfToken)}
+      <div class="admin-form-row-3">
+        <div class="admin-form-group"><label>Current Password *</label><input type="password" name="current_password" required autocomplete="current-password"></div>
+        <div class="admin-form-group"><label>New Password (Min 8 chars) *</label><input type="password" name="new_password" required minlength="8" autocomplete="new-password"></div>
+        <div class="admin-form-group"><label>Confirm New Password *</label><input type="password" name="confirm_password" required minlength="8" autocomplete="new-password"></div>
+      </div>
+      <button type="submit" class="admin-btn admin-btn-primary admin-btn-sm">Update Admin Password</button>
+    </form>
   </div>
 </div>`;
 }

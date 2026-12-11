@@ -4,9 +4,13 @@ require_once __DIR__ . '/includes/admin-header.php';
 
 $msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_order'])) {
-    $pdo->prepare("UPDATE orders SET order_status=?, payment_status=?, admin_notes=? WHERE id=?")
-        ->execute([$_POST['order_status'], $_POST['payment_status'], trim($_POST['admin_notes'] ?? ''), (int)$_POST['order_id']]);
-    $msg = 'Order updated.';
+    if (!verifyCsrf()) {
+        $msg = 'Security token mismatch. Please refresh and try again.';
+    } else {
+        $pdo->prepare("UPDATE orders SET order_status=?, payment_status=?, admin_notes=? WHERE id=?")
+            ->execute([$_POST['order_status'], $_POST['payment_status'], trim($_POST['admin_notes'] ?? ''), (int)$_POST['order_id']]);
+        $msg = 'Order updated.';
+    }
 }
 
 $viewOrder = null;
@@ -71,6 +75,7 @@ $orders = $pdo->query("SELECT * FROM orders ORDER BY id DESC")->fetchAll();
         <div class="order-status-Action-panel no-print">
             <h3>Update Status</h3>
             <form method="POST">
+                <?php echo csrfField(); ?>
                 <input type="hidden" name="update_order" value="1">
                 <input type="hidden" name="order_id" value="<?php echo (int)$viewOrder['id']; ?>">
                 <div class="admin-form-group"><label>Order Status</label><select name="order_status"><?php foreach (['Pending','Confirmed','Processing','Shipped','Delivered','Cancelled'] as $st): ?><option value="<?php echo $st; ?>" <?php echo $viewOrder['order_status'] === $st ? 'selected' : ''; ?>><?php echo $st; ?></option><?php endforeach; ?></select></div>

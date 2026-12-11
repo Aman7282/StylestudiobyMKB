@@ -1,0 +1,10 @@
+# Prevent any script execution inside uploaded media directories
+Options -Indexes -ExecCGI
+
+<IfModule mod_mime.c>
+    RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pl .py .jsp .asp .sh .cgi
+</IfModule>
+
+<FilesMatch "\.(php|phtml|php[3-8]|phar|pl|py|jsp|asp|aspx|sh|cgi|htaccess)$">
+    Require all denied
+</FilesMatch>

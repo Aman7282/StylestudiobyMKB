@@ -4,7 +4,7 @@ const crypto = require('crypto');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'store.json');
-const CATALOG_VERSION = 4;
+const CATALOG_VERSION = 5;
 
 function hashPassword(pwd) {
   return crypto.createHash('sha256').update('mkb_salt_2026:' + String(pwd)).digest('hex');
@@ -70,8 +70,8 @@ function createInitialData() {
       { id: 2, name: 'Ready to Ship (Pret)', slug: 'ready-to-ship-pret', subtitle: 'Instant Luxury Pret Silhouettes', button_text: 'Explore Pret', image: 'uploads/products/mkb-festive-teal-1.jpg', is_featured: true, is_made_to_order: false, sort_order: 2 },
       { id: 9, name: 'Festive Wear', slug: 'festive-wear', subtitle: 'Signature Velvet, Jacquard, Silk & Embroidered Festive Ensembles', button_text: 'Shop Festive Wear', image: 'uploads/products/mkb-festive-navy-1.jpg', is_featured: true, is_made_to_order: false, sort_order: 3 },
       { id: 3, name: 'Formals (Made to Order)', slug: 'formals-made-to-order', subtitle: 'Hand-Embellished Luxury Formals Crafted to Order', button_text: 'Order Formals', image: 'uploads/products/mkb-formal-lilac-1.jpg', is_featured: false, is_made_to_order: true, sort_order: 4 },
-      { id: 4, name: 'Casuals', slug: 'casuals', subtitle: 'Refined Everyday Elegance', button_text: 'Shop Casuals', image: 'uploads/products/mkb-festive-peach-sage-1.jpg', is_featured: false, is_made_to_order: false, sort_order: 5 },
-      { id: 5, name: 'Kaftans', slug: 'kaftans', subtitle: 'Effortless Draped Couture Kaftans', button_text: 'Explore Kaftans', image: 'uploads/products/mkb-festive-taupe-black-1.jpg', is_featured: false, is_made_to_order: false, sort_order: 6 },
+      { id: 4, name: 'Casuals', slug: 'casuals', subtitle: 'Refined Everyday Elegance', button_text: 'Shop Casuals', image: 'uploads/products/mkb-casual-slate-silk.jpg', is_featured: false, is_made_to_order: false, sort_order: 5 },
+      { id: 5, name: 'Kaftans', slug: 'kaftans', subtitle: 'Effortless Draped Couture Kaftans', button_text: 'Explore Kaftans', image: 'uploads/products/mkb-festive-emerald-velvet-1.jpg', is_featured: false, is_made_to_order: false, sort_order: 6 },
       { id: 6, name: 'Sarees', slug: 'sarees', subtitle: 'Signature Hand-Worked Drapes', button_text: 'Explore Sarees', image: 'uploads/products/mkb-formal-emerald-1.jpg', is_featured: false, is_made_to_order: true, sort_order: 7 },
       { id: 7, name: 'Bridal Couture (Made to Order)', slug: 'bridal-couture-made-to-order', subtitle: 'Heirloom Bespoke Bridal Masterpieces', button_text: 'Explore Bridal', image: 'uploads/products/mkb-formal-crimson-1.jpg', is_featured: false, is_made_to_order: true, sort_order: 8 },
       { id: 8, name: 'Replicas', slug: 'replicas', subtitle: 'Master-Crafted Designer Inspired Edits', button_text: 'Shop Replicas', image: 'uploads/products/mkb-formal-ombre-1.jpg', is_featured: false, is_made_to_order: false, sort_order: 9 }
@@ -139,7 +139,7 @@ function createInitialData() {
         fabric: 'Lustrous Floral Self-Jacquard Silk with Tonal Guipure Lace & Embroidered Dupatta', color: 'Peacock Teal',
         short_description: 'Jewel-toned peacock teal self-jacquard silk 3-piece adorned with tonal guipure lace neckline & scalloped daman, covered sleeve buttons, straight trouser & embroidered dupatta.',
         description: 'Effortless festive poise in luminous peacock teal floral jacquard silk, elevated with intricate tonal lace applique on the neckline, sleeves, and scalloped hemline, finished with a coordinated lace-cornered dupatta and tailored silk trouser.',
-        main_image: 'uploads/products/mkb-festive-teal-1.jpg', gallery_images: ['uploads/products/mkb-festive-teal-1.jpg', 'uploads/products/mkb-festive-teal-2.jpg'], video_url: '',
+        main_image: 'uploads/products/mkb-festive-teal-2.jpg', gallery_images: ['uploads/products/mkb-festive-teal-2.jpg', 'uploads/products/mkb-festive-teal-1.jpg'], video_url: '',
         faqs: buildFestiveFaqs('Peacock Teal Jacquard & Scalloped Lace Festive Suit', 'Lustrous Floral Self-Jacquard Silk with Tonal Guipure Lace & Embroidered Dupatta', 'Peacock Teal'),
         is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active'
       },
@@ -171,20 +171,20 @@ function createInitialData() {
         is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: true, allow_custom_size: true, rating: 5, status: 'active'
       },
       {
-        id: 22, title: 'Deep Emerald Velvet Zardozi Embroidered Festive Suit', slug: 'deep-emerald-velvet-zardozi-embroidered-festive-suit', sku: 'MKB-FW-306', category_id: 9, price: 38500, sale_price: null, stock: 12, sizes: 'Small,Medium,Large,XL,XXL',
+        id: 22, title: 'Deep Emerald Velvet Zardozi Couture Kaftan', slug: 'deep-emerald-velvet-zardozi-couture-kaftan', sku: 'MKB-KF-401', category_id: 5, price: 45000, sale_price: null, stock: 12, sizes: 'Small,Medium,Large,XL,XXL',
         fabric: 'Pure Deep Emerald Micro Silk Velvet with Antique Gold & Pearl Zardozi', color: 'Deep Emerald Green',
-        short_description: 'Sumptuous deep emerald green silk velvet 3-piece festive suit accented with delicate gold zardozi embroidery along the neckline, sleeves, cuffs, and side chaks.',
-        description: 'Classic winter festive luxury in plush deep emerald green micro silk velvet. Hand-embellished with antique gold and ivory zardozi along the boat neckline, sleeve borders, and side slits, paired with matching velvet trousers and a tonal emerald chiffon dupatta. Available in S–XXL and bespoke custom sizing.',
+        short_description: 'Sumptuous deep emerald green silk velvet couture kaftan-cut ensemble accented with antique gold zardozi embroidery along the neckline, sleeves, cuffs, and side slits.',
+        description: 'Classic luxury kaftan glamour crafted by StyleStudioByMKB artisans in plush deep emerald green micro silk velvet. Hand-embellished with antique gold and ivory zardozi along the V-neckline, flowing sleeves, and side slits, paired with matching velvet trousers and a tonal emerald chiffon dupatta. Available in S–XXL and custom inch sizing with worldwide shipping.',
         main_image: 'uploads/products/mkb-festive-emerald-velvet-1.jpg', gallery_images: ['uploads/products/mkb-festive-emerald-velvet-1.jpg'], video_url: '',
-        faqs: buildFestiveFaqs('Deep Emerald Velvet Zardozi Embroidered Festive Suit', 'Pure Deep Emerald Micro Silk Velvet with Antique Gold & Pearl Zardozi', 'Deep Emerald Green'),
+        faqs: buildFestiveFaqs('Deep Emerald Velvet Zardozi Couture Kaftan', 'Pure Deep Emerald Micro Silk Velvet with Antique Gold & Pearl Zardozi', 'Deep Emerald Green'),
         is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active'
       },
       {
-        id: 23, title: 'Midnight Ink Silk Front-Slit Zardozi Festive Suit', slug: 'midnight-ink-silk-front-slit-zardozi-festive-suit', sku: 'MKB-FW-307', category_id: 9, price: 43500, sale_price: null, stock: 11, sizes: 'Small,Medium,Large,XL,XXL',
+        id: 23, title: 'Midnight Ink Silk Front-Slit Zardozi Festive Suit', slug: 'midnight-ink-silk-front-slit-zardozi-festive-suit', sku: 'MKB-FW-307', category_id: 9, price: 64000, sale_price: null, stock: 11, sizes: 'Small,Medium,Large,XL,XXL',
         fabric: 'Pure Midnight Ink Raw Silk with Bronze-Gold Zardozi & Copper-Trimmed Dupatta', color: 'Midnight Ink & Antique Gold',
         short_description: 'Regal midnight ink blue panelled front-slit silk kameez hand-worked with copper-gold zardozi along the V-neckline, vertical panels & hem, paired with straight trouser and bronze-bordered dupatta.',
         description: 'Refined evening glamour in deep midnight ink pure silk, featuring elongated vertical zardozi panels, hand-embellished cuffs, and an ornate front-slit hemline that creates a flattering tall silhouette. Finished with matching straight silk trousers and a midnight dupatta edged in warm bronze silk.',
-        main_image: 'uploads/products/mkb-festive-midnight-slit-1.jpg', gallery_images: ['uploads/products/mkb-festive-midnight-slit-1.jpg', 'uploads/products/mkb-festive-midnight-slit-2.jpg'], video_url: '',
+        main_image: 'uploads/products/mkb-festive-midnight-slit-2.jpg', gallery_images: ['uploads/products/mkb-festive-midnight-slit-2.jpg', 'uploads/products/mkb-festive-midnight-slit-1.jpg'], video_url: '',
         faqs: buildFestiveFaqs('Midnight Ink Silk Front-Slit Zardozi Festive Suit', 'Pure Midnight Ink Raw Silk with Bronze-Gold Zardozi & Copper-Trimmed Dupatta', 'Midnight Ink & Antique Gold'),
         is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active'
       },
@@ -249,6 +249,15 @@ function createInitialData() {
         description: 'Crisp, timeless luxury in luminous ivory pearl silk—adorned with fine multi-hued pastel floral resham embroidery cascading down the neckline, shoulders, and side panels, finished with airy scalloped cutwork trousers and a matching organza dupatta.',
         main_image: 'uploads/products/mkb-festive-ivory-pearl-1.jpg', gallery_images: ['uploads/products/mkb-festive-ivory-pearl-1.jpg'], video_url: '',
         faqs: buildFestiveFaqs('Ivory Pearl Silk Multi-Hued Botanical Festive Suit', 'Pure Ivory Pearl Silk with Pastel Botanical Resham Embroidery & Cutwork Culottes', 'Ivory Pearl & Pastel Multi'),
+        is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active'
+      },
+      {
+        id: 31, title: 'Slate Charcoal Raw Silk Cutwork Lace Casual Suit', slug: 'slate-charcoal-raw-silk-cutwork-lace-casual-suit', sku: 'MKB-CS-301', category_id: 4, price: 18000, sale_price: null, stock: 18, sizes: 'Small,Medium,Large,XL,XXL',
+        fabric: 'Lustrous Slate Charcoal Pure Silk with Tonal French Cutwork Lace Cuffs & Trouser Hem', color: 'Slate Charcoal Grey',
+        short_description: 'Effortlessly chic slate charcoal silk 2-piece casual suit with notched mandarin neckline, tonal floral lace flared cuffs & wide-leg matching trouser.',
+        description: 'Designed by StyleStudioByMKB for elevated everyday wear, dinners, and daytime gatherings—crafted in lustrous slate charcoal silk featuring a tailored notched collar placket, delicate tonal floral lace borders on the bell sleeves, and matching wide-leg trousers finished with scalloped cutwork hems. Available in S–XXL or bespoke custom inches with worldwide shipping.',
+        main_image: 'uploads/products/mkb-casual-slate-silk.jpg', gallery_images: ['uploads/products/mkb-casual-slate-silk.jpg'], video_url: '',
+        faqs: buildFestiveFaqs('Slate Charcoal Raw Silk Cutwork Lace Casual Suit', 'Lustrous Slate Charcoal Pure Silk with Tonal French Cutwork Lace Cuffs & Trouser Hem', 'Slate Charcoal Grey'),
         is_best_seller: true, is_new_arrival: true, is_sale: false, is_made_to_order: false, allow_custom_size: true, rating: 5, status: 'active'
       }
     ],

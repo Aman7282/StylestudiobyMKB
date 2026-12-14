@@ -53,7 +53,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             <div class="aoud-footer-grid">
                 <div class="aoud-footer-col brand-col">
                     <a href="<?php echo assetUrl('index.php'); ?>" class="mkb-brand-logo footer-logo">
-                        <img src="<?php echo assetUrl('assets/images/logo.png'); ?>" alt="Style Studio by MKB" class="mkb-site-logo footer">
+                        <img src="<?php echo htmlspecialchars(versionedUrl('assets/images/logo.png')); ?>" alt="Style Studio by MKB" class="mkb-site-logo footer" loading="lazy" decoding="async">
                     </a>
                     <ul class="aoud-contact-list mt-12">
                         <li><?php echo htmlspecialchars($address); ?></li>
@@ -116,7 +116,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     <div class="mkb-wa-floating-wrap">
         <div class="mkb-wa-popover" id="waPopover">
             <div class="mkb-wa-popover-top">
-                <img src="<?php echo assetUrl('assets/images/logo-white.png'); ?>" alt="Style Studio by MKB" class="mkb-wa-popover-logo">
+                <img src="<?php echo htmlspecialchars(versionedUrl('assets/images/logo-white.png')); ?>" alt="Style Studio by MKB" class="mkb-wa-popover-logo" loading="lazy" decoding="async">
                 <button type="button" id="closeWaPopover" aria-label="Close"><i class="las la-times"></i></button>
             </div>
             <?php echo renderWhatsAppCards(); ?>
@@ -233,6 +233,6 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     </nav>
 
     <div class="aoud-toast" id="aoudToast"></div>
-    <script src="<?php echo assetUrl('assets/js/main.js'); ?>?v=5.7"></script>
+    <script src="<?php echo htmlspecialchars(versionedUrl('assets/js/main.js')); ?>" defer></script>
 </body>
 </html>

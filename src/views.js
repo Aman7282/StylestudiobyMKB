@@ -1,4 +1,9 @@
+const fs = require('fs');
+const path = require('path');
 const { getEffectivePrice, formatPrice, getCategoriesWithCounts, normalizeWaPhone } = require('./store');
+
+const ROOT_DIR = path.join(__dirname, '..');
+const mtimeCache = new Map();
 
 function esc(val) {
   return String(val ?? '')
@@ -13,6 +18,25 @@ function asset(p) {
   if (!p) return '/uploads/products/mkb-formal-lilac-1.jpg';
   if (/^https?:\/\//i.test(p)) return p;
   return '/' + String(p).replace(/^\/+/, '');
+}
+
+function assetVer(p) {
+  const url = asset(p);
+  if (/^https?:\/\//i.test(url)) return url;
+  const rel = url.split('?')[0].replace(/^\/+/, '');
+  const now = Date.now();
+  const hit = mtimeCache.get(rel);
+  let mtime = 0;
+  if (hit && now - hit.ts < 5000) {
+    mtime = hit.mtime;
+  } else {
+    try {
+      const st = fs.statSync(path.join(ROOT_DIR, rel));
+      if (st.isFile()) mtime = Math.floor(st.mtimeMs / 1000);
+    } catch (e) {}
+    mtimeCache.set(rel, { ts: now, mtime });
+  }
+  return mtime > 0 ? `${url.split('?')[0]}?v=${mtime}` : url;
 }
 
 function renderStars(rating, extraClass = '') {
@@ -96,6 +120,7 @@ function renderProductCard(product, store) {
   const isSale = eff < reg;
   const url = `/product/${product.id}`;
   const img = asset(product.main_image);
+  const imgVer = assetVer(product.main_image);
   const cat = store.categories.find(c => c.id === product.category_id);
   let badge = '';
   if (isSale) {
@@ -121,7 +146,7 @@ function renderProductCard(product, store) {
     <div class="aoud-product-thumb">
       ${badge}
       ${videoPill}
-      <a href="${url}" class="aoud-thumb-link"><img src="${esc(img)}" alt="${esc(product.title)}" loading="lazy"></a>
+      <a href="${url}" class="aoud-thumb-link"><img src="${esc(imgVer)}" alt="${esc(product.title)}" loading="lazy" decoding="async"></a>
       <div class="aoud-card-actions-top">
         <button type="button" class="aoud-icon-btn js-wishlist-btn" data-id="${product.id}" title="Wishlist"><i class="lar la-heart"></i></button>
         <button type="button" class="aoud-icon-btn js-quickview-btn" data-id="${product.id}" title="Quick View"><i class="las la-eye"></i></button>
@@ -254,10 +279,16 @@ function renderLayout({ title, metaTitle, description, keywords, robots = 'index
   <meta name="twitter:image" content="${esc(fullOgImage)}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
-  <link rel="icon" href="/assets/images/logo-original.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="/assets/css/style.css?v=5.8">
+  <link rel="dns-prefetch" href="https://www.googletagmanager.com">
+  ${currentPath === '/' ? `<link rel="preload" as="image" href="${esc(assetVer('/uploads/banners/mkb-ai-hero.jpg'))}" fetchpriority="high">` : ''}
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" as="style" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
+  </noscript>
+  <link rel="icon" href="${esc(assetVer('/assets/images/logo-original.jpg'))}" type="image/jpeg">
+  <link rel="stylesheet" href="${esc(assetVer('/assets/css/style.css'))}">
 ${schemaScripts}
   <script>
     window.MKB_CONFIG = {
@@ -278,7 +309,7 @@ ${schemaScripts}
         <a href="/shop" class="mkb-header-desktop-link ${currentPath === '/shop' && !currentCat ? 'active' : ''}"><i class="las la-store-alt"></i> Shop All</a>
       </div>
       <div class="mkb-header-center-logo">
-        <a href="/" class="mkb-brand-logo" aria-label="Style Studio by MKB Home"><img src="/assets/images/logo.png" alt="Style Studio by MKB" class="mkb-site-logo"></a>
+        <a href="/" class="mkb-brand-logo" aria-label="Style Studio by MKB Home"><img src="${esc(assetVer('/assets/images/logo.png'))}" alt="Style Studio by MKB" class="mkb-site-logo" decoding="async"></a>
       </div>
       <div class="aoud-header-actions">
         <button type="button" class="aoud-action-icon" id="openSearchBtn" title="Search"><i class="las la-search"></i></button>
@@ -344,7 +375,7 @@ ${schemaScripts}
 
       <div class="aoud-footer-grid">
         <div class="aoud-footer-col brand-col">
-          <a href="/" class="mkb-brand-logo footer-logo"><img src="/assets/images/logo.png" alt="Style Studio by MKB" class="mkb-site-logo footer"></a>
+          <a href="/" class="mkb-brand-logo footer-logo"><img src="${esc(assetVer('/assets/images/logo.png'))}" alt="Style Studio by MKB" class="mkb-site-logo footer" loading="lazy" decoding="async"></a>
           <ul class="aoud-contact-list mt-12">
             <li>${esc(s.address)}</li>
             <li><a href="mailto:${esc(s.email)}">Email: ${esc(s.email)}</a></li>
@@ -462,9 +493,9 @@ ${schemaScripts}
   </nav>
 
   <div class="aoud-toast" id="aoudToast"></div>
-  <script src="/assets/js/main.js?v=5.7"></script>
+  <script src="${esc(assetVer('/assets/js/main.js'))}" defer></script>
 </body>
 </html>`;
 }
 
-module.exports = { esc, asset, renderStars, renderSizeChartTables, renderWhatsAppCards, renderProductCard, renderLayout };
+module.exports = { esc, asset, assetVer, renderStars, renderSizeChartTables, renderWhatsAppCards, renderProductCard, renderLayout };

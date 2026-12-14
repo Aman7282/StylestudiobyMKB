@@ -21,10 +21,10 @@ $hasRtsHomeCats = count(array_filter($homeCategories, static fn($c) => empty($c[
 
 $heroTitle = getSetting('hero_title', 'Timeless Couture & Bespoke Luxury');
 $heroSubtitle = getSetting('hero_subtitle', 'Explore ready-to-ship pret, made-to-order formals, regal bridal couture, kaftans, sarees, and bespoke custom tailoring.');
-$heroBanner = assetUrl(getSetting('hero_banner', 'uploads/banners/hero-banner.jpg'));
+$heroBanner = versionedUrl(getSetting('hero_banner', 'uploads/banners/hero-banner.jpg'));
 $storyTitle = getSetting('story_title', 'Handcrafted Silhouettes. Tailored To Your Exact Fit.');
 $storySubtitle = getSetting('story_subtitle', 'Every StyleStudioByMKB ensemble is stitched with artisanal care and available in custom measurements.');
-$storyImage = assetUrl(getSetting('story_image', 'uploads/banners/spring-story.jpg'));
+$storyImage = versionedUrl(getSetting('story_image', 'uploads/banners/spring-story.jpg'));
 
 $homeFaqs = [
     [
@@ -72,7 +72,7 @@ require_once __DIR__ . '/includes/header.php';
 
 <section class="mkb-editorial-hero">
     <div class="mkb-hero-stage">
-        <img src="<?php echo assetUrl('uploads/banners/mkb-ai-hero.jpg'); ?>" alt="StyleStudioByMKB Luxury Pakistani Couture, Pret, Formals and Bridal Collection" class="mkb-hero-bg-img" fetchpriority="high">
+        <img src="<?php echo htmlspecialchars(versionedUrl('uploads/banners/mkb-ai-hero.jpg')); ?>" alt="StyleStudioByMKB Luxury Pakistani Couture, Pret, Formals and Bridal Collection" class="mkb-hero-bg-img" fetchpriority="high" decoding="async">
         <div class="mkb-hero-scrim"></div>
         <div class="mkb-hero-content">
             <span class="mkb-hero-pill">STYLESTUDIOBYMKB &bull; NEW SEASON COUTURE</span>
@@ -179,7 +179,7 @@ require_once __DIR__ . '/includes/header.php';
                        data-featured="<?php echo $isFeatured ? '1' : '0'; ?>"
                        data-mto="<?php echo $isMto ? '1' : '0'; ?>">
                         <div class="mkb-cat-showcase-media">
-                            <img src="<?php echo htmlspecialchars(assetUrl($cat['image'])); ?>" alt="<?php echo htmlspecialchars($cat['name']); ?> — StyleStudioByMKB" loading="lazy">
+                            <img src="<?php echo htmlspecialchars(versionedUrl($cat['image'])); ?>" alt="<?php echo htmlspecialchars($cat['name']); ?> — StyleStudioByMKB" loading="lazy" decoding="async">
                             <div class="mkb-cat-showcase-top-badges">
                                 <?php if ((int)$cat['product_count'] > 0): ?>
                                     <span class="mkb-cat-count-pill"><?php echo (int)$cat['product_count']; ?> <?php echo (int)$cat['product_count'] === 1 ? 'Piece' : 'Pieces'; ?></span>
@@ -303,7 +303,7 @@ require_once __DIR__ . '/includes/header.php';
             <?php foreach ($spotlight as $item): ?>
                 <div class="aoud-trio-card">
                     <a href="<?php echo assetUrl('product.php?id=' . (int)$item['id']); ?>" class="aoud-trio-img-wrap">
-                        <img src="<?php echo htmlspecialchars(assetUrl($item['main_image'])); ?>" alt="<?php echo htmlspecialchars($item['title']); ?>" loading="lazy">
+                        <img src="<?php echo htmlspecialchars(versionedUrl($item['main_image'])); ?>" alt="<?php echo htmlspecialchars($item['title']); ?>" loading="lazy" decoding="async">
                     </a>
                     <div class="aoud-trio-content">
                         <span class="aoud-trio-sku"><?php echo htmlspecialchars($item['color'] ?: $item['sku']); ?></span>
@@ -325,7 +325,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="mkb-story-wa-layout">
             <div class="aoud-story-grid compact-story">
                 <div class="aoud-story-img-col">
-                    <div class="aoud-story-img-card"><img src="<?php echo htmlspecialchars($storyImage); ?>" alt="StyleStudioByMKB Story" loading="lazy"></div>
+                    <div class="aoud-story-img-card"><img src="<?php echo htmlspecialchars($storyImage); ?>" alt="StyleStudioByMKB Story" loading="lazy" decoding="async"></div>
                 </div>
                 <div class="aoud-story-text-col">
                     <span class="aoud-eyebrow-tag">THE MKB ATELIER</span>

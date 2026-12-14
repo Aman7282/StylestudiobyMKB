@@ -116,10 +116,18 @@ $globalGraph = [
     <meta name="twitter:image" content="<?php echo htmlspecialchars($ogImage); ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
-    <link rel="icon" href="<?php echo assetUrl('assets/images/logo-original.jpg'); ?>" type="image/jpeg">
-    <link rel="stylesheet" href="<?php echo assetUrl('assets/css/style.css'); ?>?v=5.8">
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
+    <?php if ($currentPage === 'index.php'): ?>
+    <link rel="preload" as="image" href="<?php echo htmlspecialchars(versionedUrl('uploads/banners/mkb-ai-hero.jpg')); ?>" fetchpriority="high">
+    <?php endif; ?>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" as="style" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css">
+    </noscript>
+    <link rel="icon" href="<?php echo htmlspecialchars(versionedUrl('assets/images/logo-original.jpg')); ?>" type="image/jpeg">
+    <link rel="stylesheet" href="<?php echo htmlspecialchars(versionedUrl('assets/css/style.css')); ?>">
     <script type="application/ld+json"><?php echo json_encode($globalGraph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>
     <?php if (!empty($pageSchemas) && is_array($pageSchemas)): foreach ($pageSchemas as $schemaObj): ?>
     <script type="application/ld+json"><?php echo json_encode($schemaObj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?></script>
@@ -156,7 +164,7 @@ $globalGraph = [
 
             <div class="mkb-header-center-logo">
                 <a href="<?php echo assetUrl('index.php'); ?>" class="mkb-brand-logo" aria-label="Style Studio by MKB Home">
-                    <img src="<?php echo assetUrl('assets/images/logo.png'); ?>" alt="Style Studio by MKB" class="mkb-site-logo">
+                    <img src="<?php echo htmlspecialchars(versionedUrl('assets/images/logo.png')); ?>" alt="Style Studio by MKB" class="mkb-site-logo" decoding="async">
                 </a>
             </div>
 

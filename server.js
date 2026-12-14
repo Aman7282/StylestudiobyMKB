@@ -4,6 +4,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const {
   loadStore, saveStore, hashPassword, slugify, normalizeWaPhone,
@@ -11,7 +12,7 @@ const {
   sanitizeLocalAssetPath, sanitizeVideoUrl, nextId
 } = require('./src/store');
 const {
-  esc, asset, renderStars, renderSizeChartTables, renderWhatsAppCards, renderProductCard, renderLayout
+  esc, asset, assetVer, renderStars, renderSizeChartTables, renderWhatsAppCards, renderProductCard, renderLayout
 } = require('./src/views');
 const {
   renderAdminLayout, renderAdminLogin, renderDashboard, renderProductsAdmin,
@@ -33,17 +34,33 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser(COOKIE_SECRET));
 
-// HTTP Security Headers across all storefront & admin responses
+// HTTP Security Headers, LiteSpeed/Browser No-Cache for dynamic pages & Gzip Compression
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('X-XSS-Protection', '0');
-  if (req.path.startsWith('/admin')) {
+  if (!req.path.startsWith('/assets/') && !req.path.startsWith('/uploads/')) {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    res.setHeader('X-LiteSpeed-Cache-Control', 'no-cache');
   }
+  const origSend = res.send.bind(res);
+  res.send = (body) => {
+    if (typeof body === 'string' && body.length > 1024 && !res.headersSent) {
+      const ae = String(req.headers['accept-encoding'] || '');
+      if (ae.includes('gzip')) {
+        const gz = zlib.gzipSync(Buffer.from(body, 'utf8'));
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.removeHeader('Content-Length');
+        return origSend(gz);
+      }
+    }
+    return origSend(body);
+  };
   next();
 });
 
@@ -116,9 +133,9 @@ function safeHashEqual(a, b) {
   return crypto.timingSafeEqual(Buffer.from(s1), Buffer.from(s2));
 }
 
-// Static assets & uploads
-app.use('/assets', express.static(path.join(__dirname, 'assets')));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Static assets & uploads (cached safely with ?v=mtime versioning)
+app.use('/assets', express.static(path.join(__dirname, 'assets'), { etag: true, lastModified: true, maxAge: '7d' }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { etag: true, lastModified: true, maxAge: '7d' }));
 
 // File upload config (Multer 2.x hardened — Images + Product Videos)
 const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
@@ -380,7 +397,7 @@ app.get(['/', '/index.php'], (req, res) => {
   const content = `
 <section class="mkb-editorial-hero">
   <div class="mkb-hero-stage">
-    <img src="/uploads/banners/mkb-ai-hero.jpg" alt="StyleStudioByMKB Luxury Pakistani Couture, Pret, Formals and Bridal Collection" class="mkb-hero-bg-img" fetchpriority="high">
+    <img src="${esc(assetVer('/uploads/banners/mkb-ai-hero.jpg'))}" alt="StyleStudioByMKB Luxury Pakistani Couture, Pret, Formals and Bridal Collection" class="mkb-hero-bg-img" fetchpriority="high" decoding="async">
     <div class="mkb-hero-scrim"></div>
     <div class="mkb-hero-content">
       <span class="mkb-hero-pill">STYLESTUDIOBYMKB &bull; NEW SEASON COUTURE</span>
@@ -436,7 +453,7 @@ app.get(['/', '/index.php'], (req, res) => {
         const subtitle = (cat.subtitle && String(cat.subtitle).trim()) ? String(cat.subtitle).trim() : '';
         return `<a href="/shop?category=${encodeURIComponent(cat.slug)}" class="mkb-cat-showcase-card ${isFeatured ? 'is-featured-spotlight' : ''}" data-featured="${isFeatured ? '1' : '0'}" data-mto="${isMto ? '1' : '0'}">
         <div class="mkb-cat-showcase-media">
-          <img src="${esc(asset(cat.image))}" alt="${esc(cat.name)} — StyleStudioByMKB" loading="lazy">
+          <img src="${esc(assetVer(cat.image))}" alt="${esc(cat.name)} — StyleStudioByMKB" loading="lazy" decoding="async">
           <div class="mkb-cat-showcase-top-badges">
             ${cat.product_count > 0 ? `<span class="mkb-cat-count-pill">${cat.product_count} ${cat.product_count === 1 ? 'Piece' : 'Pieces'}</span>` : ''}
             ${isFeatured ? '<span class="mkb-cat-featured-pill"><i class="las la-star"></i> Signature</span>' : (isMto ? '<span class="mkb-cat-mto-badge">Made to Order</span>' : '')}
@@ -515,7 +532,7 @@ ${festiveProducts.length ? `<section class="aoud-section mkb-festive-home-sectio
     <div class="aoud-section-header"><span class="aoud-eyebrow-tag">CURATED SPOTLIGHT</span><h2 class="aoud-section-title">The Signature MKB Edit</h2><p class="aoud-section-subtitle">Hand-embroidered statement ensembles crafted for effortless luxury.</p></div>
     <div class="aoud-trio-grid">
       ${spotlight.map(item => `<div class="aoud-trio-card">
-        <a href="/product/${item.id}" class="aoud-trio-img-wrap"><img src="${esc(asset(item.main_image))}" alt="${esc(item.title)}" loading="lazy"></a>
+        <a href="/product/${item.id}" class="aoud-trio-img-wrap"><img src="${esc(assetVer(item.main_image))}" alt="${esc(item.title)}" loading="lazy" decoding="async"></a>
         <div class="aoud-trio-content">
           <span class="aoud-trio-sku">${esc(item.color || item.sku)}</span>
           <h3><a href="/product/${item.id}">${esc(item.title)}</a></h3>
@@ -531,7 +548,7 @@ ${festiveProducts.length ? `<section class="aoud-section mkb-festive-home-sectio
   <div class="aoud-container aoud-narrow-container">
     <div class="mkb-story-wa-layout">
       <div class="aoud-story-grid compact-story">
-        <div class="aoud-story-img-col"><div class="aoud-story-img-card"><img src="${esc(asset(s.story_image))}" alt="StyleStudioByMKB Story" loading="lazy"></div></div>
+        <div class="aoud-story-img-col"><div class="aoud-story-img-card"><img src="${esc(assetVer(s.story_image))}" alt="StyleStudioByMKB Story" loading="lazy" decoding="async"></div></div>
         <div class="aoud-story-text-col">
           <span class="aoud-eyebrow-tag">THE MKB ATELIER</span>
           <h2>${esc(s.story_title)}</h2>
@@ -722,12 +739,12 @@ function renderProductPage(req, res, idOrSlug, reviewMsg = '', reviewErr = '') {
   <div class="aoud-single-product-grid">
     <div class="aoud-product-gallery">
       <div class="aoud-main-image-box">
-        <img src="${esc(asset(p.main_image))}" alt="${esc(p.title)}" id="mainProductImage">
-        ${videoSrc ? `<video id="mainProductVideo" src="${esc(videoSrc)}" poster="${esc(asset(p.main_image))}" controls playsinline preload="metadata" style="display:none;"></video>` : ''}
+        <img src="${esc(assetVer(p.main_image))}" alt="${esc(p.title)}" id="mainProductImage" fetchpriority="high" decoding="async">
+        ${videoSrc ? `<video id="mainProductVideo" src="${esc(videoSrc)}" poster="${esc(assetVer(p.main_image))}" controls playsinline preload="metadata" style="display:none;"></video>` : ''}
       </div>
       ${showThumbs ? `<div class="aoud-gallery-thumbs">
-        ${gallery.map((g, i) => `<button type="button" class="aoud-thumb-btn ${i === 0 ? 'active' : ''}" data-type="image" data-src="${esc(asset(g))}"><img src="${esc(asset(g))}" alt="${esc(p.title)} view ${i + 1}"></button>`).join('')}
-        ${videoSrc ? `<button type="button" class="aoud-thumb-btn mkb-video-thumb-btn" data-type="video" data-src="${esc(videoSrc)}" title="Watch Product Video"><img src="${esc(asset(p.main_image))}" alt="${esc(p.title)} Video"><span class="mkb-video-thumb-overlay"><i class="las la-play"></i><span>VIDEO</span></span></button>` : ''}
+        ${gallery.map((g, i) => `<button type="button" class="aoud-thumb-btn ${i === 0 ? 'active' : ''}" data-type="image" data-src="${esc(assetVer(g))}"><img src="${esc(assetVer(g))}" alt="${esc(p.title)} view ${i + 1}" loading="lazy" decoding="async"></button>`).join('')}
+        ${videoSrc ? `<button type="button" class="aoud-thumb-btn mkb-video-thumb-btn" data-type="video" data-src="${esc(videoSrc)}" title="Watch Product Video"><img src="${esc(assetVer(p.main_image))}" alt="${esc(p.title)} Video" loading="lazy" decoding="async"><span class="mkb-video-thumb-overlay"><i class="las la-play"></i><span>VIDEO</span></span></button>` : ''}
       </div>` : ''}
     </div>
 

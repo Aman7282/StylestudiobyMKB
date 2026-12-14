@@ -8,6 +8,10 @@ function sendSecurityHeaders(): void {
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
     header('X-XSS-Protection: 0');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+    header('X-LiteSpeed-Cache-Control: no-cache');
 }
 sendSecurityHeaders();
 
@@ -89,13 +93,14 @@ function getWebsiteMediaLibrary(): array {
             $full = $dir . '/' . $f;
             if (!is_file($full)) continue;
             $rel = 'uploads/' . $folder . '/' . $f;
+            $mtime = (int)@filemtime($full);
             $items[] = [
                 'path' => $rel,
-                'url' => assetUrl($rel),
+                'url' => assetUrl($rel) . ($mtime > 0 ? '?v=' . $mtime : ''),
                 'name' => $f,
                 'folder' => $folder,
                 'label' => $label,
-                'mtime' => (int)@filemtime($full),
+                'mtime' => $mtime,
             ];
         }
     }
@@ -137,6 +142,18 @@ function assetUrl(string $path): string {
     return (BASE_URL ? BASE_URL . '/' : '') . $clean;
 }
 
+function versionedUrl(string $path): string {
+    if (preg_match('#^https?://#i', $path)) return $path;
+    static $mtimeCache = [];
+    $clean = ltrim(explode('?', $path)[0], '/');
+    if (!isset($mtimeCache[$clean])) {
+        $full = BASE_PATH . '/' . $clean;
+        $mtimeCache[$clean] = is_file($full) ? (int)@filemtime($full) : 0;
+    }
+    $url = assetUrl($clean);
+    return $mtimeCache[$clean] > 0 ? ($url . '?v=' . $mtimeCache[$clean]) : $url;
+}
+
 function slugify(string $text): string {
     $text = preg_replace('~[^\pL\d]+~u', '-', $text);
     $text = strtolower(trim($text, '-'));
@@ -166,11 +183,14 @@ function getBoutiqueWhatsAppContacts(): array {
 }
 
 function getCategories(): array {
+    static $cachedCategories = null;
+    if ($cachedCategories !== null) return $cachedCategories;
     $pdo = getDB();
-    return $pdo->query("SELECT c.*, (
+    $cachedCategories = $pdo->query("SELECT c.*, (
         SELECT COUNT(*) FROM products p
         WHERE p.status = 'active' AND (p.category_id = c.id OR (c.slug = 'new-arrivals' AND p.is_new_arrival = 1))
     ) AS product_count FROM categories c ORDER BY c.sort_order ASC, c.id ASC")->fetchAll();
+    return $cachedCategories;
 }
 
 function getHomeCategories(): array {
@@ -359,7 +379,9 @@ HTML;
 function renderProductCard(array $product): string {
     $id = (int)$product['id'];
     $title = htmlspecialchars($product['title']);
-    $img = htmlspecialchars(assetUrl($product['main_image']));
+    $rawImg = assetUrl($product['main_image']);
+    $imgSrc = htmlspecialchars(versionedUrl($product['main_image']));
+    $imgClean = htmlspecialchars($rawImg);
     $url = assetUrl('product.php?id=' . $id);
     $effectivePrice = getEffectivePrice($product);
     $regularPrice = (float)$product['price'];
@@ -397,12 +419,12 @@ function renderProductCard(array $product): string {
     return <<<HTML
     <div class="aoud-product-card"
          data-id="{$id}" data-title="{$title}" data-price="{$effectivePrice}"
-         data-formatted-price="{$priceAttr}" data-image="{$img}" data-url="{$url}"
+         data-formatted-price="{$priceAttr}" data-image="{$imgClean}" data-url="{$url}"
          data-sku="{$sku}" data-sizes="{$sizes}" data-fabric="{$fabric}" data-desc="{$shortDesc}">
         <div class="aoud-product-thumb">
             {$badgeHtml}
             {$videoPill}
-            <a href="{$url}" class="aoud-thumb-link"><img src="{$img}" alt="{$title}" loading="lazy"></a>
+            <a href="{$url}" class="aoud-thumb-link"><img src="{$imgSrc}" alt="{$title}" loading="lazy" decoding="async"></a>
             <div class="aoud-card-actions-top">
                 <button type="button" class="aoud-icon-btn js-wishlist-btn" data-id="{$id}" title="Wishlist"><i class="lar la-heart"></i></button>
                 <button type="button" class="aoud-icon-btn js-quickview-btn" data-id="{$id}" title="Quick View"><i class="las la-eye"></i></button>

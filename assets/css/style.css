@@ -6474,3 +6474,17 @@ body {
         font-size: 11px;
     }
 }
+
+/* =========================================================
+   v5.9 RENDER PERFORMANCE & OFFSCREEN LAZY PAINT
+   ========================================================= */
+.mkb-festive-home-section,
+.mkb-bespoke-cta-section,
+.aoud-signature-trio-section,
+.aoud-story-banner-section,
+.mkb-eeat-section,
+.mkb-home-faq-section,
+.aoud-features-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 520px;
+}

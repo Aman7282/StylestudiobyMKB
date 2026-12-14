@@ -49,14 +49,32 @@ function getDB(): PDO {
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             ]);
         }
-        initSchema($pdo, 'mysql');
+        $schemaReady = false;
+        try {
+            $schemaReady = ($pdo->query("SELECT setting_value FROM settings WHERE setting_key = '_schema_v'")->fetchColumn() === '8');
+        } catch (Exception $e) {
+            $schemaReady = false;
+        }
+        if (!$schemaReady) {
+            initSchema($pdo, 'mysql');
+            $pdo->prepare("REPLACE INTO settings (setting_key, setting_value) VALUES ('_schema_v', '8')")->execute();
+        }
     } catch (Exception $e) {
         $sqlitePath = BASE_PATH . '/config/stylestudiobymkb.sqlite';
         $pdo = new PDO("sqlite:" . $sqlitePath, null, null, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
-        initSchema($pdo, 'sqlite');
+        $schemaReady = false;
+        try {
+            $schemaReady = ($pdo->query("SELECT setting_value FROM settings WHERE setting_key = '_schema_v'")->fetchColumn() === '8');
+        } catch (Exception $e2) {
+            $schemaReady = false;
+        }
+        if (!$schemaReady) {
+            initSchema($pdo, 'sqlite');
+            $pdo->prepare("REPLACE INTO settings (setting_key, setting_value) VALUES ('_schema_v', '8')")->execute();
+        }
     }
 
     return $pdo;

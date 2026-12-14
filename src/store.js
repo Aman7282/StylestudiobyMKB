@@ -359,22 +359,28 @@ function loadStore() {
       const curVer = cached.catalog_version || 1;
       if (curVer < CATALOG_VERSION) {
         const fresh = createInitialData();
-        // Remove legacy low-res blurry products (IDs 1..4, 9..15) and sync sharp HD catalog + FAQs
-        const blurryIds = new Set([1, 2, 3, 4, 9, 10, 11, 12, 13, 14, 15]);
-        const freshIds = new Set(fresh.products.map(p => p.id));
-        const userAdded = (cached.products || []).filter(p => !blurryIds.has(p.id) && !freshIds.has(p.id));
-        cached.products = [...fresh.products, ...userAdded].sort((a, b) => a.id - b.id);
-
-        // Sync category list & crisp HD category thumbnails
-        const freshCatMap = new Map(fresh.categories.map(c => [c.slug, c]));
-        cached.categories = cached.categories.map(c => freshCatMap.has(c.slug) ? { ...c, ...freshCatMap.get(c.slug), id: c.id } : c);
-        fresh.categories.forEach(fc => {
-          if (!cached.categories.some(c => c.slug === fc.slug)) cached.categories.push(fc);
-        });
-
-        cached.settings.email = fresh.settings.email;
-        cached.settings.announcement_text = fresh.settings.announcement_text;
-        cached.settings.story_image = fresh.settings.story_image;
+        // NEVER overwrite existing products, images, or user edits — only seed if empty and backfill missing fields
+        if (!Array.isArray(cached.products) || cached.products.length === 0) {
+          cached.products = fresh.products;
+        }
+        if (!Array.isArray(cached.categories) || cached.categories.length === 0) {
+          cached.categories = fresh.categories;
+        } else {
+          const freshCatMap = new Map(fresh.categories.map(c => [c.slug, c]));
+          cached.categories = cached.categories.map(c => {
+            const def = freshCatMap.get(c.slug);
+            return {
+              ...c,
+              button_text: c.button_text || (def && def.button_text) || 'Shop Now',
+              show_on_home: c.show_on_home === undefined ? true : c.show_on_home,
+              is_featured: c.is_featured === undefined ? Boolean(def && def.is_featured) : c.is_featured
+            };
+          });
+          fresh.categories.forEach(fc => {
+            if (!cached.categories.some(c => c.slug === fc.slug)) cached.categories.push(fc);
+          });
+        }
+        cached.settings = cached.settings || {};
         ['cat_section_eyebrow', 'cat_section_title', 'cat_section_subtitle', 'cat_section_layout', 'cat_hide_empty', 'cat_featured_only'].forEach(k => {
           if (cached.settings[k] === undefined) cached.settings[k] = fresh.settings[k];
         });
@@ -484,7 +490,8 @@ function getWebsiteMediaLibrary() {
         const st = fs.statSync(full);
         if (!st.isFile()) continue;
         const rel = `uploads/${folder}/${name}`;
-        items.push({ path: rel, url: '/' + rel, name, folder, label, mtime: st.mtimeMs || 0 });
+        const mtimeSec = Math.floor((st.mtimeMs || 0) / 1000);
+        items.push({ path: rel, url: '/' + rel + (mtimeSec > 0 ? `?v=${mtimeSec}` : ''), name, folder, label, mtime: st.mtimeMs || 0 });
       } catch (e) {}
     }
   }

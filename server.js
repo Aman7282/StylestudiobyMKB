@@ -52,6 +52,9 @@ app.use((req, res, next) => {
     if (typeof body === 'string' && body.length > 1024 && !res.headersSent) {
       const ae = String(req.headers['accept-encoding'] || '');
       if (ae.includes('gzip')) {
+        if (!res.getHeader('Content-Type')) {
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        }
         const gz = zlib.gzipSync(Buffer.from(body, 'utf8'));
         res.setHeader('Content-Encoding', 'gzip');
         res.setHeader('Vary', 'Accept-Encoding');

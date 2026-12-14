@@ -134,7 +134,7 @@ $productSchema = [
         'url' => $productUrl,
         'priceCurrency' => 'PKR',
         'price' => number_format($effectivePrice, 0, '.', ''),
-        'availability' => ((int)$product['stock_qty'] > 0 ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder'),
+        'availability' => ((int)($product['stock'] ?? 0) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder'),
         'itemCondition' => 'https://schema.org/NewCondition',
         'seller' => ['@type' => 'Organization', 'name' => 'StyleStudioByMKB']
     ]
